@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="es-AR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NeonEat" />
+  <title>NeonEat — Precision Nutrition & Micronutrient OS</title>
+
+  <!-- Inline SVG Electric Cyan Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050507'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%2300F0FF' stroke-width='2.5'/%3E%3Cpath d='M36 10L17 34h12l-3 20 21-26H35l1-18z' fill='%2300F0FF'/%3E%3C/svg%3E" />
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            oled: '#050507',
+            card: '#0C0E14',
+            elevated: '#131722',
+            borderSubtle: '#1E2533',
+            cyanNeon: '#00F0FF',
+            cyanSec: '#06B6D4',
+            emeraldOk: '#10B981',
+            amberWarn: '#F59E0B',
+            roseAlert: '#F43F5E',
+          },
+          boxShadow: {
+            cyan: '0 0 22px rgba(0, 240, 255, 0.28)',
+            cyanSm: '0 0 12px rgba(0, 240, 255, 0.2)',
+            emeraldSm: '0 0 12px rgba(16, 185, 129, 0.28)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      background-color: #050507;
+      color: #F1F5F9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-bar {
+      background: rgba(5, 5, 7, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .fade-in { animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-oled text-slate-100 min-h-screen flex justify-center selection:bg-cyanNeon selection:text-black">
+
+  <!-- Main Mobile-First Container -->
+  <div id="app-shell" class="w-full max-w-[520px] min-h-screen bg-oled relative flex flex-col sm:border-x sm:border-borderSubtle/80 sm:shadow-[0_0_60px_rgba(0,240,255,0.06)]">
+
+    <!-- ONBOARDING CONTAINER (Visible when no profile exists) -->
+    <div id="onboarding-root" class="hidden min-h-screen flex flex-col"></div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="main-app-root" class="hidden flex-1 flex flex-col">
+      <!-- Sticky Top Header -->
+      <header id="top-header" class="sticky top-0 z-30 glass-bar border-b border-borderSubtle px-4 py-3">
+        <!-- Populated dynamically -->
+      </header>
+
+      <!-- Scrollable Tab Content -->
+      <main id="main-content" class="flex-1 px-4 pt-4 pb-28 overflow-x-hidden"></main>
+
+      <!-- Fixed Bottom 5-Tab Navigation -->
+      <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[520px] z-40 glass-bar border-t border-borderSubtle px-1.5 pb-[env(safe-area-inset-bottom,8px)] pt-1.5">
+        <div class="grid grid-cols-5 gap-1">
+          <button onclick="switchTab('hoy')" data-tab="hoy" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition min-h-[52px]">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span class="text-[10px] font-bold">Hoy</span>
+          </button>
+          <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition min-h-[52px]">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            <span class="text-[10px] font-bold">Menú</span>
+          </button>
+          <button onclick="switchTab('compras')" data-tab="compras" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition min-h-[52px]">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span class="text-[10px] font-bold">Compras</span>
+          </button>
+          <button onclick="switchTab('progreso')" data-tab="progreso" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition min-h-[52px]">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+            <span class="text-[10px] font-bold">Progreso</span>
+          </button>
+          <button onclick="switchTab('perfil')" data-tab="perfil" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition min-h-[52px]">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            <span class="text-[10px] font-bold">Perfil</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- GENERIC MODAL OVERLAY -->
+    <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"></div>
+
+    <!-- CONFIRMATION MODAL -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-[380px] bg-card border border-borderSubtle rounded-3xl p-5 space-y-4">
+        <h3 id="cm-title" class="text-base font-extrabold text-white">Confirmar</h3>
+        <p id="cm-msg" class="text-xs text-slate-400 leading-relaxed"></p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="closeConfirm()" class="py-3 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-slate-300">Cancelar</button>
+          <button id="cm-ok" class="py-3 rounded-xl bg-cyanNeon text-black text-xs font-black">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-elevated border border-cyanNeon/60 text-xs font-bold text-white shadow-cyanSm whitespace-nowrap"></div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, APPLIANCES, MICRONUTRIENTS METADATA
+    // =========================================================================
+    const STORAGE_KEY = 'neoneat_v1_state';
+    const DAYS_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const DAYS_FULL = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+    const APPLIANCES = [
+      { id: 'sarten', name: 'Sartén / Plancha', icon: '🍳' },
+      { id: 'olla', name: 'Olla / Cacerola', icon: '🍲' },
+      { id: 'microondas', name: 'Microondas', icon: '📡' },
+      { id: 'licuadora', name: 'Licuadora / Mixer', icon: '🥤' },
+      { id: 'horno', name: 'Horno', icon: '🔥' },
+      { id: 'airfryer', name: 'Airfryer', icon: '💨' },
+      { id: 'vaporera', name: 'Vaporera / Arrocera', icon: '🍚' }
+    ];
+
+    const EXCLUSIONS_LIST = [
+      { id: 'pescado', label: 'Pescado / Mariscos' },
+      { id: 'visceras', label: 'Vísceras / Hígado' },
+      { id: 'lacteos', label: 'Lácteos' },
+      { id: 'huevo', label: 'Huevo' },
+      { id: 'legumbres', label: 'Legumbres' },
+      { id: 'frutos_secos', label: 'Frutos secos' },
+      { id: 'carne_roja', label: 'Carne roja' },
+      { id: 'gluten', label: 'Gluten' }
+    ];
+
+    const MICRO_META = [
+      // Cognitive
+      { key: 'col', name: 'Colina', unit: 'mg', group: 'cognitivo', desc: 'Memoria, acetilcolina y enfoque mental.' },
+      { key: 'b12', name: 'Vitamina B12', unit: 'µg', group: 'cognitivo', desc: 'Sistema nervioso y producción de energía.' },
+      { key: 'b9', name: 'Folato (B9)', unit: 'µg', group: 'cognitivo', desc: 'Síntesis celular y claridad mental.' },
+      { key: 'fe', name: 'Hierro', unit: 'mg', group: 'cognitivo', desc: 'Transporte de oxígeno y resistencia.' },
+      { key: 'zn', name: 'Zinc', unit: 'mg', group: 'cognitivo', desc: 'Inmunidad, testosterona y recuperación.' },
+      // Physical & Electrolytes
+      { key: 'mg', name: 'Magnesio', unit: 'mg', group: 'fisico', desc: 'Sueño profundo, contracción y sistema nervioso.' },
+      { key: 'pot', name: 'Potasio', unit: 'mg', group: 'fisico', desc: 'Hidratación celular y contracción muscular.' },
+      { key: 'na', name: 'Sodio', unit: 'mg', group: 'fisico', desc: 'Electrolito clave en sudoración y rendimiento.' },
+      { key: 'ca', name: 'Calcio', unit: 'mg', group: 'fisico', desc: 'Salud ósea y señalización muscular.' },
+      { key: 'vd', name: 'Vitamina D', unit: 'µg', group: 'fisico', desc: 'Fuerza muscular, inmunidad y estado de ánimo.' },
+      { key: 'vc', name: 'Vitamina C', unit: 'mg', group: 'fisico', desc: 'Colágeno, tendones y absorción de hierro.' },
+      // Cellular & Antioxidant
+      { key: 'va', name: 'Vitamina A', unit: 'µg', group: 'celular', desc: 'Visión, piel y regeneración epitelial.' },
+      { key: 've', name: 'Vitamina E', unit: 'mg', group: 'celular', desc: 'Protección antioxidante de membranas celulares.' },
+      { key: 'se', name: 'Selenio', unit: 'µg', group: 'celular', desc: 'Función tiroidea y defensa antioxidante.' }
+    ];
+
+    const PLANT_COLORS = [
+      { id: 'verde', label: 'Verde', hex: '#10B981' },
+      { id: 'rojo', label: 'Rojo', hex: '#F43F5E' },
+      { id: 'naranja', label: 'Naranja', hex: '#F59E0B' },
+      { id: 'violeta', label: 'Violeta', hex: '#A855F7' },
+      { id: 'blanco', label: 'Blanco/Am.', hex: '#E2E8F0' }
+    ];
+
+    // =========================================================================
+    // 2. UNIFIED REAL FOOD DATABASE (58 FOODS — PER 100g, USDA-BASED)
+    // =========================================================================
+    // Fields: id, name, cat, unit, color, allergens[], k, p, c, f, fib, om3(mg), sug,
+    // col, b12, b9, fe, zn, mg, pot, na, ca, vd, vc, va, ve, se
+    const FOODS = [
+      // PROTEINS
+      { id:'pollo_pechuga', name:'Pechuga de pollo', cat:'Carnicería y Pescadería', unit:'1 bife mediano = 160g', allergens:[], k:165, p:31, c:0, f:3.6, fib:0, om3:70, sug:0, col:85, b12:0.3, b9:4, fe:1.0, zn:1.0, mg:29, pot:256, na:74, ca:15, vd:0.1, vc:0, va:6, ve:0.3, se:27.6 },
+      { id:'pollo_muslo', name:'Pata muslo de pollo', cat:'Carnicería y Pescadería', unit:'1 unidad deshuesada = 140g', allergens:[], k:179, p:24, c:0, f:8.5, fib:0, om3:90, sug:0, col:76, b12:0.6, b9:8, fe:1.3, zn:2.1, mg:23, pot:240, na:88, ca:12, vd:0.2, vc:0, va:15, ve:0.4, se:24 },
+      { id:'carne_magra', name:'Carne vacuna magra (nalga/lomo)', cat:'Carnicería y Pescadería', unit:'1 bife = 170g', allergens:['carne_roja'], k:158, p:26, c:0, f:5.5, fib:0, om3:60, sug:0, col:95, b12:2.6, b9:9, fe:2.6, zn:4.8, mg:24, pot:350, na:62, ca:12, vd:0.1, vc:0, va:0, ve:0.4, se:28 },
+      { id:'carne_picada', name:'Carne picada magra', cat:'Carnicería y Pescadería', unit:'1 porción = 150g', allergens:['carne_roja'], k:176, p:25, c:0, f:8.0, fib:0, om3:50, sug:0, col:82, b12:2.5, b9:8, fe:2.5, zn:5.2, mg:22, pot:330, na:68, ca:14, vd:0.1, vc:0, va:0, ve:0.4, se:22 },
+      { id:'higado', name:'Hígado vacuno', cat:'Carnicería y Pescadería', unit:'1 bife = 120g', allergens:['carne_roja','visceras'], k:175, p:26, c:5.1, f:4.7, fib:0, om3:120, sug:0, col:418, b12:70.6, b9:253, fe:6.5, zn:5.3, mg:21, pot:352, na:79, ca:6, vd:1.2, vc:1.9, va:9442, ve:0.5, se:36 },
+      { id:'cerdo_solomillo', name:'Solomillo / Carre de cerdo', cat:'Carnicería y Pescadería', unit:'1 bife = 150g', allergens:['carne_roja'], k:143, p:26, c:0, f:3.5, fib:0, om3:40, sug:0, col:92, b12:0.7, b9:4, fe:1.1, zn:2.4, mg:28, pot:400, na:58, ca:6, vd:0.5, vc:0, va:2, ve:0.3, se:42 },
+      { id:'huevo', name:'Huevo entero', cat:'Lácteos y Huevos', unit:'1 huevo = 55g', allergens:['huevo'], k:143, p:12.6, c:0.7, f:9.5, fib:0, om3:100, sug:0.4, col:294, b12:0.9, b9:47, fe:1.8, zn:1.3, mg:12, pot:138, na:142, ca:56, vd:2.0, vc:0, va:160, ve:1.1, se:30.7 },
+      { id:'clara_huevo', name:'Clara de huevo', cat:'Lácteos y Huevos', unit:'1 clara = 33g', allergens:['huevo'], k:52, p:10.9, c:0.7, f:0.2, fib:0, om3:0, sug:0.7, col:1, b12:0.1, b9:4, fe:0.1, zn:0, mg:11, pot:163, na:166, ca:7, vd:0, vc:0, va:0, ve:0, se:20 },
+      { id:'atun', name:'Atún al natural (escurrido)', cat:'Carnicería y Pescadería', unit:'1 lata = 120g', allergens:['pescado'], k:116, p:25.5, c:0, f:0.8, fib:0, om3:280, sug:0, col:65, b12:2.9, b9:4, fe:1.5, zn:0.8, mg:27, pot:237, na:320, ca:11, vd:1.7, vc:0, va:18, ve:0.5, se:80 },
+      { id:'caballa', name:'Caballa al natural', cat:'Carnicería y Pescadería', unit:'1 lata = 140g', allergens:['pescado'], k:205, p:19, c:0, f:13.9, fib:0, om3:2600, sug:0, col:65, b12:8.7, b9:1, fe:1.6, zn:0.6, mg:76, pot:314, na:350, ca:12, vd:16.1, vc:0, va:50, ve:1.5, se:44 },
+      { id:'sardinas', name:'Sardinas al natural', cat:'Carnicería y Pescadería', unit:'1 lata = 100g', allergens:['pescado'], k:208, p:24.6, c:0, f:11.5, fib:0, om3:1480, sug:0, col:75, b12:8.9, b9:10, fe:2.9, zn:1.3, mg:39, pot:397, na:307, ca:382, vd:4.8, vc:0, va:32, ve:2.0, se:52.7 },
+      { id:'salmon', name:'Salmón rosado', cat:'Carnicería y Pescadería', unit:'1 filete = 150g', allergens:['pescado'], k:208, p:20.4, c:0, f:13.4, fib:0, om3:2260, sug:0, col:90, b12:3.2, b9:26, fe:0.3, zn:0.4, mg:27, pot:363, na:59, ca:9, vd:11.0, vc:0, va:58, ve:1.1, se:36.5 },
+      { id:'merluza', name:'Filete de merluza', cat:'Carnicería y Pescadería', unit:'1 filete = 160g', allergens:['pescado'], k:90, p:18.3, c:0, f:1.3, fib:0, om3:420, sug:0, col:65, b12:2.0, b9:12, fe:0.6, zn:0.5, mg:30, pot:320, na:85, ca:25, vd:1.5, vc:0, va:12, ve:0.6, se:36 },
+      { id:'tofu', name:'Tofu firme', cat:'Almacén y Semillas', unit:'1/2 bloque = 150g', allergens:['legumbres'], k:144, p:17.3, c:2.8, f:8.7, fib:2.3, om3:580, sug:0.6, col:28, b12:0, b9:19, fe:2.7, zn:1.6, mg:58, pot:237, na:14, ca:350, vd:0, vc:0, va:0, ve:0.1, se:17 },
+      { id:'whey', name:'Proteína Whey (polvo)', cat:'Almacén y Semillas', unit:'1 scoop = 30g', allergens:['lacteos'], k:385, p:78, c:8, f:5, fib:0, om3:0, sug:4, col:15, b12:1.5, b9:10, fe:0.5, zn:0.5, mg:60, pot:450, na:220, ca:450, vd:0, vc:0, va:0, ve:0, se:10 },
+
+      // CARBS & LEGUMES
+      { id:'arroz_blanco', name:'Arroz blanco cocido', cat:'Almacén y Semillas', unit:'1 taza cocida = 160g', allergens:[], k:130, p:2.7, c:28.2, f:0.3, fib:0.4, om3:0, sug:0.1, col:2.1, b12:0, b9:3, fe:0.2, zn:0.5, mg:12, pot:35, na:1, ca:10, vd:0, vc:0, va:0, ve:0, se:7.5 },
+      { id:'arroz_integral', name:'Arroz integral cocido', cat:'Almacén y Semillas', unit:'1 taza cocida = 160g', allergens:[], k:112, p:2.6, c:23.5, f:0.9, fib:1.8, om3:14, sug:0.4, col:9.2, b12:0, b9:4, fe:0.4, zn:0.6, mg:43, pot:86, na:5, ca:10, vd:0, vc:0, va:0, ve:0.2, se:9.8 },
+      { id:'avena', name:'Avena arrollada', cat:'Almacén y Semillas', unit:'1/2 taza = 45g', allergens:['gluten'], k:389, p:16.9, c:66.3, f:6.9, fib:10.6, om3:110, sug:0.9, col:40, b12:0, b9:56, fe:4.7, zn:4.0, mg:177, pot:429, na:2, ca:54, vd:0, vc:0, va:0, ve:0.4, se:28.9 },
+      { id:'papa', name:'Papa cocida', cat:'Verdulería y Frutería', unit:'1 mediana = 180g', color:'blanco', allergens:[], k:87, p:1.9, c:20.1, f:0.1, fib:1.8, om3:10, sug:0.9, col:14, b12:0, b9:10, fe:0.3, zn:0.3, mg:22, pot:379, na:4, ca:5, vd:0, vc:13, va:0, ve:0, se:0.3 },
+      { id:'batata', name:'Batata cocida', cat:'Verdulería y Frutería', unit:'1 mediana = 180g', color:'naranja', allergens:[], k:90, p:2.0, c:20.7, f:0.1, fib:3.3, om3:10, sug:6.5, col:13, b12:0, b9:6, fe:0.7, zn:0.3, mg:27, pot:475, na:36, ca:38, vd:0, vc:19.6, va:961, ve:0.7, se:0.2 },
+      { id:'fideos', name:'Fideos / Pasta cocida', cat:'Almacén y Semillas', unit:'1 plato = 180g', allergens:['gluten'], k:158, p:5.8, c:30.9, f:0.9, fib:1.8, om3:10, sug:0.6, col:6, b12:0, b9:7, fe:1.3, zn:0.5, mg:18, pot:44, na:1, ca:7, vd:0, vc:0, va:0, ve:0.1, se:26.4 },
+      { id:'pan_integral', name:'Pan integral / Masa madre', cat:'Almacén y Semillas', unit:'1 rebanada = 35g', allergens:['gluten'], k:247, p:12.5, c:41.3, f:3.4, fib:6.8, om3:60, sug:4.3, col:27, b12:0, b9:44, fe:2.5, zn:1.8, mg:75, pot:250, na:420, ca:107, vd:0, vc:0, va:0, ve:0.6, se:28 },
+      { id:'quinoa', name:'Quinoa cocida', cat:'Almacén y Semillas', unit:'1 taza cocida = 160g', allergens:[], k:120, p:4.4, c:21.3, f:1.9, fib:2.8, om3:80, sug:0.9, col:23, b12:0, b9:42, fe:1.5, zn:1.1, mg:64, pot:172, na:7, ca:17, vd:0, vc:0, va:0, ve:0.6, se:2.8 },
+      { id:'lentejas', name:'Lentejas cocidas', cat:'Almacén y Semillas', unit:'1 taza cocida = 180g', allergens:['legumbres'], k:116, p:9.0, c:20.1, f:0.4, fib:7.9, om3:37, sug:1.8, col:32.7, b12:0, b9:181, fe:3.3, zn:1.3, mg:36, pot:369, na:2, ca:19, vd:0, vc:1.5, va:0, ve:0.1, se:2.8 },
+      { id:'garbanzos', name:'Garbanzos cocidos', cat:'Almacén y Semillas', unit:'1 taza cocida = 160g', allergens:['legumbres'], k:164, p:8.9, c:27.4, f:2.6, fib:7.6, om3:43, sug:4.8, col:42.8, b12:0, b9:172, fe:2.9, zn:1.5, mg:48, pot:291, na:7, ca:49, vd:0, vc:1.3, va:1, ve:0.3, se:3.7 },
+      { id:'porotos', name:'Porotos negros cocidos', cat:'Almacén y Semillas', unit:'1 taza cocida = 160g', allergens:['legumbres'], k:132, p:8.9, c:23.7, f:0.5, fib:8.7, om3:105, sug:0.3, col:32.6, b12:0, b9:149, fe:2.1, zn:1.1, mg:70, pot:355, na:1, ca:27, vd:0, vc:0, va:0, ve:0.8, se:1.2 },
+      { id:'galletas_arroz', name:'Galletas de arroz', cat:'Almacén y Semillas', unit:'2 unidades = 18g', allergens:[], k:387, p:8.0, c:81.5, f:2.8, fib:4.2, om3:20, sug:0.9, col:18, b12:0, b9:18, fe:1.5, zn:2.5, mg:110, pot:250, na:200, ca:11, vd:0, vc:0, va:0, ve:0.2, se:20 },
+
+      // DAIRY & HEALTHY FATS
+      { id:'yogur_griego', name:'Yogur griego natural', cat:'Lácteos y Huevos', unit:'1 pote = 170g', allergens:['lacteos'], k:73, p:10.0, c:3.8, f:1.9, fib:0, om3:15, sug:3.5, col:15, b12:0.75, b9:7, fe:0.1, zn:0.5, mg:11, pot:141, na:36, ca:115, vd:0.1, vc:0, va:20, ve:0, se:9.7 },
+      { id:'leche', name:'Leche descremada / entera', cat:'Lácteos y Huevos', unit:'1 vaso = 250ml', allergens:['lacteos'], k:46, p:3.3, c:4.8, f:1.5, fib:0, om3:15, sug:4.8, col:16, b12:0.5, b9:5, fe:0, zn:0.4, mg:11, pot:150, na:44, ca:125, vd:1.2, vc:0, va:55, ve:0, se:3.1 },
+      { id:'queso_untable', name:'Queso untable light', cat:'Lácteos y Huevos', unit:'1 cda colmada = 25g', allergens:['lacteos'], k:150, p:10.0, c:5.0, f:10.0, fib:0, om3:40, sug:4.0, col:20, b12:0.4, b9:10, fe:0.1, zn:0.6, mg:10, pot:120, na:280, ca:150, vd:0.2, vc:0, va:90, ve:0.2, se:6 },
+      { id:'queso_fresco', name:'Queso fresco / Port Salut', cat:'Lácteos y Huevos', unit:'1 feta gruesa = 30g', allergens:['lacteos'], k:260, p:21.0, c:1.5, f:19.0, fib:0, om3:120, sug:0.5, col:16, b12:1.3, b9:18, fe:0.2, zn:2.8, mg:22, pot:98, na:450, ca:580, vd:0.4, vc:0, va:180, ve:0.4, se:14 },
+      { id:'palta', name:'Palta / Aguacate', cat:'Verdulería y Frutería', unit:'1/2 unidad = 75g', color:'verde', allergens:[], k:160, p:2.0, c:8.5, f:14.7, fib:6.7, om3:110, sug:0.7, col:14.2, b12:0, b9:81, fe:0.6, zn:0.6, mg:29, pot:485, na:7, ca:12, vd:0, vc:10, va:7, ve:2.1, se:0.4 },
+      { id:'aceite_oliva', name:'Aceite de oliva extra virgen', cat:'Almacén y Semillas', unit:'1 cda = 10g', allergens:[], k:884, p:0, c:0, f:100, fib:0, om3:760, sug:0, col:0.3, b12:0, b9:0, fe:0.6, zn:0, mg:0, pot:1, na:2, ca:1, vd:0, vc:0, va:0, ve:14.4, se:0 },
+      { id:'nueces', name:'Nueces mariposa', cat:'Almacén y Semillas', unit:'1 puñado = 25g', allergens:['frutos_secos'], k:654, p:15.2, c:13.7, f:65.2, fib:6.7, om3:9080, sug:2.6, col:39.2, b12:0, b9:98, fe:2.9, zn:3.1, mg:158, pot:441, na:2, ca:98, vd:0, vc:1.3, va:1, ve:0.7, se:4.9 },
+      { id:'almendras', name:'Almendras', cat:'Almacén y Semillas', unit:'1 puñado = 25g', allergens:['frutos_secos'], k:579, p:21.2, c:21.6, f:49.9, fib:12.5, om3:10, sug:4.4, col:52.1, b12:0, b9:44, fe:3.7, zn:3.1, mg:270, pot:733, na:1, ca:269, vd:0, vc:0, va:0, ve:25.6, se:4.1 },
+      { id:'pasta_mani', name:'Pasta de maní natural / Maní', cat:'Almacén y Semillas', unit:'1 cda = 15g', allergens:['frutos_secos'], k:588, p:25.0, c:20.0, f:50.0, fib:6.0, om3:10, sug:5.0, col:63, b12:0, b9:87, fe:1.9, zn:2.9, mg:168, pot:649, na:18, ca:49, vd:0, vc:0, va:0, ve:9.1, se:4.1 },
+      { id:'chia', name:'Semillas de chía', cat:'Almacén y Semillas', unit:'1 cda = 12g', allergens:[], k:486, p:16.5, c:42.1, f:30.7, fib:34.4, om3:17830, sug:0, col:0, b12:0, b9:49, fe:7.7, zn:4.6, mg:335, pot:407, na:16, ca:631, vd:0, vc:1.6, va:5, ve:0.5, se:55.2 },
+      { id:'lino', name:'Semillas de lino molido', cat:'Almacén y Semillas', unit:'1 cda = 10g', allergens:[], k:534, p:18.3, c:28.9, f:42.2, fib:27.3, om3:22813, sug:1.6, col:78.7, b12:0, b9:87, fe:5.7, zn:4.3, mg:392, pot:813, na:30, ca:255, vd:0, vc:0.6, va:0, ve:0.3, se:25.4 },
+      { id:'calabaza_sem', name:'Semillas de calabaza', cat:'Almacén y Semillas', unit:'1 cda = 15g', allergens:[], k:559, p:30.2, c:10.7, f:49.0, fib:6.0, om3:120, sug:1.4, col:63, b12:0, b9:58, fe:8.8, zn:7.8, mg:592, pot:809, na:7, ca:46, vd:0, vc:1.9, va:1, ve:2.2, se:9.4 },
+      { id:'cacao', name:'Cacao amargo 100%', cat:'Almacén y Semillas', unit:'1 cda = 10g', allergens:[], k:228, p:19.6, c:57.9, f:13.7, fib:33.2, om3:0, sug:1.8, col:12, b12:0, b9:32, fe:13.9, zn:6.8, mg:499, pot:1524, na:21, ca:128, vd:0, vc:0, va:0, ve:0.1, se:14.3 },
+
+      // FRUITS & VEGETABLES
+      { id:'espinaca', name:'Espinaca fresca', cat:'Verdulería y Frutería', unit:'1 taza cruda = 30g', color:'verde', allergens:[], k:23, p:2.9, c:3.6, f:0.4, fib:2.2, om3:138, sug:0.4, col:19.3, b12:0, b9:194, fe:2.7, zn:0.5, mg:79, pot:558, na:79, ca:99, vd:0, vc:28.1, va:469, ve:2.0, se:1 },
+      { id:'brocoli', name:'Brócoli', cat:'Verdulería y Frutería', unit:'1 taza = 90g', color:'verde', allergens:[], k:34, p:2.8, c:6.6, f:0.4, fib:2.6, om3:21, sug:1.7, col:18.7, b12:0, b9:63, fe:0.7, zn:0.4, mg:21, pot:316, na:33, ca:47, vd:0, vc:89.2, va:31, ve:0.8, se:2.5 },
+      { id:'morron_rojo', name:'Morrón rojo', cat:'Verdulería y Frutería', unit:'1/2 morrón = 75g', color:'rojo', allergens:[], k:31, p:1.0, c:6.0, f:0.3, fib:2.1, om3:10, sug:4.2, col:5.6, b12:0, b9:46, fe:0.4, zn:0.3, mg:12, pot:211, na:4, ca:7, vd:0, vc:127.7, va:157, ve:1.6, se:0.1 },
+      { id:'tomate', name:'Tomate fresco', cat:'Verdulería y Frutería', unit:'1 mediano = 120g', color:'rojo', allergens:[], k:18, p:0.9, c:3.9, f:0.2, fib:1.2, om3:3, sug:2.6, col:6.7, b12:0, b9:15, fe:0.3, zn:0.2, mg:11, pot:237, na:5, ca:10, vd:0, vc:13.7, va:42, ve:0.5, se:0 },
+      { id:'zanahoria', name:'Zanahoria', cat:'Verdulería y Frutería', unit:'1 mediana = 80g', color:'naranja', allergens:[], k:41, p:0.9, c:9.6, f:0.2, fib:2.8, om3:2, sug:4.7, col:8.8, b12:0, b9:19, fe:0.3, zn:0.2, mg:12, pot:320, na:69, ca:33, vd:0, vc:5.9, va:835, ve:0.7, se:0.1 },
+      { id:'zapallito', name:'Zapallito / Zucchini', cat:'Verdulería y Frutería', unit:'1 unidad = 150g', color:'verde', allergens:[], k:17, p:1.2, c:3.1, f:0.3, fib:1.0, om3:40, sug:2.5, col:9.5, b12:0, b9:24, fe:0.4, zn:0.3, mg:18, pot:261, na:8, ca:16, vd:0, vc:17.9, va:10, ve:0.1, se:0.2 },
+      { id:'cebolla', name:'Cebolla', cat:'Verdulería y Frutería', unit:'1/2 mediana = 60g', color:'blanco', allergens:[], k:40, p:1.1, c:9.3, f:0.1, fib:1.7, om3:4, sug:4.2, col:6.1, b12:0, b9:19, fe:0.2, zn:0.2, mg:10, pot:146, na:4, ca:23, vd:0, vc:7.4, va:0, ve:0, se:0.5 },
+      { id:'champinones', name:'Champiñones', cat:'Verdulería y Frutería', unit:'1 taza = 80g', color:'blanco', allergens:[], k:22, p:3.1, c:3.3, f:0.3, fib:1.0, om3:0, sug:2.0, col:17.3, b12:0, b9:17, fe:0.5, zn:0.5, mg:9, pot:318, na:5, ca:3, vd:0.2, vc:2.1, va:0, ve:0, se:9.3 },
+      { id:'rucula', name:'Rúcula / Lechuga', cat:'Verdulería y Frutería', unit:'1 plato = 50g', color:'verde', allergens:[], k:25, p:2.6, c:3.7, f:0.7, fib:1.6, om3:170, sug:2.1, col:15.3, b12:0, b9:97, fe:1.5, zn:0.5, mg:47, pot:369, na:27, ca:160, vd:0, vc:15, va:119, ve:0.4, se:0.3 },
+      { id:'banana', name:'Banana', cat:'Verdulería y Frutería', unit:'1 mediana = 120g', color:'blanco', allergens:[], k:89, p:1.1, c:22.8, f:0.3, fib:2.6, om3:27, sug:12.2, col:9.8, b12:0, b9:20, fe:0.3, zn:0.2, mg:27, pot:358, na:1, ca:5, vd:0, vc:8.7, va:3, ve:0.1, se:1 },
+      { id:'naranja', name:'Naranja / Mandarina', cat:'Verdulería y Frutería', unit:'1 unidad = 140g', color:'naranja', allergens:[], k:47, p:0.9, c:11.8, f:0.1, fib:2.4, om3:7, sug:9.4, col:8.4, b12:0, b9:30, fe:0.1, zn:0.1, mg:10, pot:181, na:0, ca:40, vd:0, vc:53.2, va:11, ve:0.2, se:0.5 },
+      { id:'kiwi', name:'Kiwi', cat:'Verdulería y Frutería', unit:'1 unidad = 75g', color:'verde', allergens:[], k:61, p:1.1, c:14.7, f:0.5, fib:3.0, om3:42, sug:9.0, col:7.8, b12:0, b9:25, fe:0.3, zn:0.1, mg:17, pot:312, na:3, ca:34, vd:0, vc:92.7, va:4, ve:1.5, se:0.2 },
+      { id:'arandanos', name:'Arándanos / Frutos rojos', cat:'Verdulería y Frutería', unit:'1/2 taza = 75g', color:'violeta', allergens:[], k:57, p:0.7, c:14.5, f:0.3, fib:2.4, om3:58, sug:10.0, col:6.0, b12:0, b9:6, fe:0.3, zn:0.2, mg:6, pot:77, na:1, ca:6, vd:0, vc:9.7, va:3, ve:0.6, se:0.1 },
+      { id:'manzana', name:'Manzana', cat:'Verdulería y Frutería', unit:'1 mediana = 150g', color:'rojo', allergens:[], k:52, p:0.3, c:13.8, f:0.2, fib:2.4, om3:9, sug:10.4, col:3.4, b12:0, b9:3, fe:0.1, zn:0, mg:5, pot:107, na:1, ca:6, vd:0, vc:4.6, va:3, ve:0.2, se:0 },
+      { id:'frutillas', name:'Frutillas', cat:'Verdulería y Frutería', unit:'1 taza = 120g', color:'rojo', allergens:[], k:32, p:0.7, c:7.7, f:0.3, fib:2.0, om3:65, sug:4.9, col:5.7, b12:0, b9:24, fe:0.4, zn:0.1, mg:13, pot:153, na:1, ca:16, vd:0, vc:58.8, va:1, ve:0.3, se:0.4 },
+      { id:'limon', name:'Jugo de limón', cat:'Verdulería y Frutería', unit:'1/2 limón = 20ml', color:'blanco', allergens:[], k:22, p:0.4, c:6.9, f:0.2, fib:0.3, om3:0, sug:2.5, col:5.1, b12:0, b9:20, fe:0.1, zn:0.1, mg:6, pot:103, na:1, ca:6, vd:0, vc:38.7, va:0, ve:0.2, se:0.1 },
+
+      // ARGENTINE EXTRAS / PERMITIDOS
+      { id:'empanada', name:'Empanada de carne/pollo', cat:'Otros', unit:'1 unidad = 95g', allergens:['gluten'], k:245, p:11, c:26, f:10.5, fib:1.2, om3:20, sug:1.5, col:30, b12:0.8, b9:15, fe:1.6, zn:1.8, mg:15, pot:160, na:480, ca:25, vd:0.1, vc:2, va:20, ve:0.5, se:10 },
+      { id:'pizza', name:'Porción de pizza muzzarella', cat:'Otros', unit:'1 porción = 120g', allergens:['gluten','lacteos'], k:266, p:11.4, c:33.3, f:9.7, fib:2.3, om3:40, sug:3.6, col:15, b12:0.5, b9:30, fe:2.0, zn:1.4, mg:24, pot:172, na:598, ca:188, vd:0.1, vc:1.4, va:70, ve:0.8, se:18 },
+      { id:'alfajor', name:'Alfajor de chocolate', cat:'Otros', unit:'1 unidad = 50g', allergens:['gluten','lacteos'], k:410, p:6.0, c:62.0, f:15.5, fib:2.0, om3:0, sug:38.0, col:10, b12:0.2, b9:10, fe:1.5, zn:0.6, mg:30, pot:180, na:190, ca:60, vd:0, vc:0, va:10, ve:0.4, se:4 },
+      { id:'galletitas', name:'Galletitas de agua/salvado', cat:'Otros', unit:'5 unidades = 30g', allergens:['gluten'], k:420, p:10.0, c:66.0, f:12.0, fib:6.0, om3:0, sug:4.0, col:10, b12:0, b9:20, fe:2.5, zn:1.0, mg:40, pot:150, na:550, ca:30, vd:0, vc:0, va:0, ve:0.5, se:10 }
+    ];
+
+    const FOOD_MAP = Object.fromEntries(FOODS.map(f => [f.id, f]));
+
+    // =========================================================================
+    // 3. APPLIANCE-AWARE RECIPE ENGINE (32 PRACTICAL RECIPES)
+    // =========================================================================
+    const RECIPES = [
+      // DESAYUNOS & MERIENDAS
+      {
+        id: 'r_licuado_cog',
+        name: 'Licuado Power Cognitivo',
+        mealType: 'desayuno',
+        appliances: ['licuadora'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['foco_cognitivo', 'omega3', 'alta_proteina'],
+        prepMin: 4,
+        ingredients: [
+          { foodId: 'banana', g: 120 }, { foodId: 'avena', g: 45 }, { foodId: 'leche', g: 250 },
+          { foodId: 'whey', g: 30 }, { foodId: 'chia', g: 15 }, { foodId: 'arandanos', g: 60 }, { foodId: 'espinaca', g: 25 }
+        ],
+        steps: ['Colocá la leche, banana, avena, chía, arándanos y espinaca en la licuadora.', 'Sumá el scoop de proteína y licuá 45 segundos hasta textura cremosa.', 'Serví bien frío; aporta Omega-3, folato y energía estable sin pesadez.']
+      },
+      {
+        id: 'r_revueltos_palta',
+        name: 'Huevos Revueltos con Espinaca, Tomate y Palta',
+        mealType: 'desayuno',
+        appliances: ['sarten'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['foco_cognitivo', 'alta_proteina', 'anti_antojo'],
+        prepMin: 8,
+        ingredients: [
+          { foodId: 'huevo', g: 165 }, { foodId: 'espinaca', g: 50 }, { foodId: 'tomate', g: 100 },
+          { foodId: 'palta', g: 75 }, { foodId: 'pan_integral', g: 70 }, { foodId: 'aceite_oliva', g: 5 }
+        ],
+        steps: ['Salteá la espinaca y el tomate picado en sartén con un hilo de oliva 2 minutos.', 'Agregá los huevos batidos y revolvé a fuego suave hasta punto cremoso.', 'Serví sobre el pan integral tostado con palta pisada y pizca de sal.']
+      },
+      {
+        id: 'r_avena_micro',
+        name: 'Avena Proteica Cremosa al Microondas',
+        mealType: 'desayuno',
+        appliances: ['microondas'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['anti_antojo', 'alta_proteina'],
+        prepMin: 5,
+        ingredients: [
+          { foodId: 'avena', g: 60 }, { foodId: 'leche', g: 200 }, { foodId: 'whey', g: 25 },
+          { foodId: 'arandanos', g: 70 }, { foodId: 'nueces', g: 20 }, { foodId: 'cacao', g: 10 }
+        ],
+        steps: ['Mezclá la avena, leche y cacao en un bowl apto microondas.', 'Cociná 2 minutos a potencia máxima (revolviendo a la mitad).', 'Integrá la proteína fuera del fuego y coroná con arándanos y nueces.']
+      },
+      {
+        id: 'r_bowl_yogur',
+        name: 'Bowl de Yogur Griego, Semillas y Kiwi',
+        mealType: 'merienda',
+        appliances: [],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['digestion_ligera', 'omega3', 'foco_cognitivo'],
+        prepMin: 3,
+        ingredients: [
+          { foodId: 'yogur_griego', g: 200 }, { foodId: 'kiwi', g: 100 }, { foodId: 'lino', g: 15 },
+          { foodId: 'calabaza_sem', g: 20 }, { foodId: 'almendras', g: 20 }, { foodId: 'avena', g: 30 }
+        ],
+        steps: ['Colocá el yogur griego en un bowl.', 'Agregá el kiwi en rodajas, avena, lino molido, semillas de calabaza y almendras.', 'Ideal para sumar Magnesio, Zinc, Vitamina C y Omega-3 sin cocinar.']
+      },
+      {
+        id: 'r_omelette_morron',
+        name: 'Omelette Proteico con Queso, Morrón y Naranja',
+        mealType: 'desayuno',
+        appliances: ['sarten'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['foco_cognitivo', 'alta_proteina'],
+        prepMin: 9,
+        ingredients: [
+          { foodId: 'huevo', g: 165 }, { foodId: 'clara_huevo', g: 66 }, { foodId: 'queso_fresco', g: 35 },
+          { foodId: 'morron_rojo', g: 70 }, { foodId: 'naranja', g: 140 }, { foodId: 'aceite_oliva', g: 5 }
+        ],
+        steps: ['Salteá el morrón rojo en cubitos 2 minutos en la sartén.', 'Volcá los huevos y claras batidos, sumá el queso fresco y doblá al cuajar.', 'Acompañá con la naranja fresca para potenciar Vitamina C y absorción de hierro.']
+      },
+      {
+        id: 'r_panqueques_banana',
+        name: 'Panqueques de Avena, Banana y Pasta de Maní',
+        mealType: 'merienda',
+        appliances: ['sarten', 'licuadora'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['anti_antojo', 'alta_proteina'],
+        prepMin: 10,
+        ingredients: [
+          { foodId: 'banana', g: 110 }, { foodId: 'avena', g: 50 }, { foodId: 'huevo', g: 110 },
+          { foodId: 'pasta_mani', g: 20 }, { foodId: 'frutillas', g: 80 }
+        ],
+        steps: ['Licuá banana, avena y huevos hasta lograr una masa homogénea.', 'Cociná vuelta y vuelta en sartén antiadherente a fuego medio.', 'Serví con pasta de maní por encima y frutillas fileteadas.']
+      },
+      {
+        id: 'r_batido_nocturno',
+        name: 'Batido Nocturno Anti-Antojo de Cacao y Maní',
+        mealType: 'merienda',
+        appliances: ['licuadora'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['anti_antojo', 'alta_proteina'],
+        prepMin: 3,
+        ingredients: [
+          { foodId: 'leche', g: 250 }, { foodId: 'whey', g: 30 }, { foodId: 'banana', g: 100 },
+          { foodId: 'cacao', g: 12 }, { foodId: 'pasta_mani', g: 20 }, { foodId: 'avena', g: 30 }
+        ],
+        steps: ['Licuá todos los ingredientes con 4 cubitos de hielo para lograr textura tipo milkshake.', 'Alto en Magnesio, triptófano y proteína para frenar antojos nocturnos.']
+      },
+      {
+        id: 'r_tostadas_palta_huevo',
+        name: 'Tostadas de Masa Madre con Palta, Huevo y Semillas',
+        mealType: 'desayuno',
+        appliances: ['sarten'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['foco_cognitivo', 'digestion_ligera'],
+        prepMin: 7,
+        ingredients: [
+          { foodId: 'pan_integral', g: 70 }, { foodId: 'palta', g: 80 }, { foodId: 'huevo', g: 110 },
+          { foodId: 'calabaza_sem', g: 15 }, { foodId: 'tomate', g: 80 }
+        ],
+        steps: ['Tostá el pan en la sartén y cociná los huevos a la plancha con yema jugosa.', 'Pisá la palta con limón y sal sobre el pan, sumá los huevos, tomate y semillas.']
+      },
+      {
+        id: 'r_overnight_chia',
+        name: 'Pudding Rápido de Chía, Yogur y Frutillas',
+        mealType: 'merienda',
+        appliances: [],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['omega3', 'anti_antojo', 'digestion_ligera'],
+        prepMin: 4,
+        ingredients: [
+          { foodId: 'yogur_griego', g: 180 }, { foodId: 'chia', g: 20 }, { foodId: 'frutillas', g: 120 },
+          { foodId: 'nueces', g: 20 }, { foodId: 'cacao', g: 8 }
+        ],
+        steps: ['Mezclá yogur griego, chía y cacao amargo (dejalo reposar 10 min o de la noche anterior).', 'Sumá frutillas y nueces picadas para un golpe de Omega-3 y fibra.']
+      },
+      {
+        id: 'r_galletas_queso_atun',
+        name: 'Galletas de Arroz con Atún, Queso Untable y Palta',
+        mealType: 'merienda',
+        appliances: [],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['alta_proteina', 'digestion_ligera'],
+        prepMin: 4,
+        ingredients: [
+          { foodId: 'galletas_arroz', g: 36 }, { foodId: 'atun', g: 100 }, { foodId: 'queso_untable', g: 30 },
+          { foodId: 'palta', g: 60 }, { foodId: 'limon', g: 15 }
+        ],
+        steps: ['Mezclá el atún escurrido con queso untable y limón.', 'Untá sobre las galletas de arroz y coroná con láminas de palta.']
+      },
+      {
+        id: 'r_bowl_avena_sin_coccion',
+        name: 'Bowl Frío de Avena, Manzana, Lino y Maní',
+        mealType: 'desayuno',
+        appliances: [],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['omega3', 'digestion_ligera'],
+        prepMin: 5,
+        ingredients: [
+          { foodId: 'avena', g: 60 }, { foodId: 'leche', g: 220 }, { foodId: 'manzana', g: 140 },
+          { foodId: 'lino', g: 15 }, { foodId: 'pasta_mani', g: 20 }, { foodId: 'whey', g: 25 }
+        ],
+        steps: ['Mezclá la leche con proteína, avena y lino molido.', 'Agregá manzana en cubos y pasta de maní. Ideal sin necesidad de fuego.']
+      },
+
+      // ALMUERZOS & CENAS
+      {
+        id: 'r_pollo_arroz_brocoli',
+        name: 'Salteado de Pollo con Arroz, Brócoli y Zanahoria',
+        mealType: 'almuerzo',
+        appliances: ['sarten', 'olla'],
+        dietTypes: ['omnivoro'],
+        tags: ['alta_proteina', 'digestion_ligera'],
+        prepMin: 18,
+        ingredients: [
+          { foodId: 'pollo_pechuga', g: 180 }, { foodId: 'arroz_blanco', g: 180 }, { foodId: 'brocoli', g: 110 },
+          { foodId: 'zanahoria', g: 70 }, { foodId: 'aceite_oliva', g: 12 }
+        ],
+        steps: ['Herví el arroz y el brócoli en olla (o usá arroz ya cocido).', 'Salteá el pollo en cubos con zanahoria rallada/en tiras en sartén.', 'Uní todo y terminá en crudo con aceite de oliva extra virgen.']
+      },
+      {
+        id: 'r_carne_batata_espinaca',
+        name: 'Bife Magro a la Plancha con Batata, Espinaca y Morrón',
+        mealType: 'cena',
+        appliances: ['sarten', 'microondas'],
+        dietTypes: ['omnivoro'],
+        tags: ['alta_proteina', 'anti_antojo', 'foco_cognitivo'],
+        prepMin: 15,
+        ingredients: [
+          { foodId: 'carne_magra', g: 180 }, { foodId: 'batata', g: 200 }, { foodId: 'espinaca', g: 70 },
+          { foodId: 'morron_rojo', g: 80 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Pinchá la batata y cocinala 6–7 min en microondas hasta que esté tierna.', 'Sellá el bife magro en sartén bien caliente y salteá el morrón y espinaca al lado.', 'Combinación top de Hierro, Zinc, B12, Vitamina A y Vitamina C.']
+      },
+      {
+        id: 'r_caballa_papa_palta',
+        name: 'Ensalada Tibia de Caballa, Papa, Tomate y Palta',
+        mealType: 'almuerzo',
+        appliances: ['microondas'],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['omega3', 'foco_cognitivo', 'digestion_ligera'],
+        prepMin: 10,
+        ingredients: [
+          { foodId: 'caballa', g: 140 }, { foodId: 'papa', g: 200 }, { foodId: 'tomate', g: 120 },
+          { foodId: 'palta', g: 75 }, { foodId: 'rucula', g: 50 }, { foodId: 'limon', g: 20 }
+        ],
+        steps: ['Cociná la papa en cubos 6 min en microondas (con un chorrito de agua tapada).', 'Mezclá en bowl con caballa desmenuzada, tomate, rúcula, palta y limón.', 'Cubre más del 100% de tu Omega-3, Vitamina D y B12 del día.']
+      },
+      {
+        id: 'r_guiso_lentejas_carne',
+        name: 'Guiso Express de Lentejas, Carne Magra y Vegetales',
+        mealType: 'almuerzo',
+        appliances: ['olla'],
+        dietTypes: ['omnivoro'],
+        tags: ['alta_proteina', 'anti_antojo'],
+        prepMin: 20,
+        ingredients: [
+          { foodId: 'carne_picada', g: 150 }, { foodId: 'lentejas', g: 180 }, { foodId: 'zanahoria', g: 80 },
+          { foodId: 'tomate', g: 120 }, { foodId: 'cebolla', g: 60 }, { foodId: 'morron_rojo', g: 60 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Rehogá cebolla, morrón y zanahoria en la olla con aceite de oliva.', 'Dorá la carne picada magra, sumá tomate cubeteado y lentejas cocidas.', 'Cociná 10 minutos a fuego bajo con pimentón y comino.']
+      },
+      {
+        id: 'r_cerdo_fideos_zapallito',
+        name: 'Salteado de Cerdo Magro con Fideos, Zapallito y Semillas',
+        mealType: 'cena',
+        appliances: ['sarten', 'olla'],
+        dietTypes: ['omnivoro'],
+        tags: ['alta_proteina', 'anti_antojo'],
+        prepMin: 16,
+        ingredients: [
+          { foodId: 'cerdo_solomillo', g: 170 }, { foodId: 'fideos', g: 180 }, { foodId: 'zapallito', g: 150 },
+          { foodId: 'calabaza_sem', g: 15 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Herví los fideos al dente en olla.', 'Salteá el cerdo en tiras con zapallito en cubos en la sartén.', 'Mezclá todo y sumá semillas de calabaza tostadas (Magnesio + Selenio).']
+      },
+      {
+        id: 'r_higado_cebolla_pure',
+        name: 'Hígado a la Plancha con Cebolla y Puré de Batata',
+        mealType: 'cena',
+        appliances: ['sarten', 'olla'],
+        dietTypes: ['omnivoro'],
+        tags: ['foco_cognitivo', 'alta_proteina'],
+        prepMin: 18,
+        ingredients: [
+          { foodId: 'higado', g: 130 }, { foodId: 'cebolla', g: 100 }, { foodId: 'batata', g: 220 },
+          { foodId: 'espinaca', g: 50 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Herví la batata en olla y pisala con aceite de oliva.', 'Caramelizá la cebolla en sartén y sellá el hígado 2 minutos por lado sin sobrecocinar.', 'El alimento más denso del planeta en Colina, B12, Folato, Hierro y Vitamina A.']
+      },
+      {
+        id: 'r_bowl_atun_quinoa',
+        name: 'Bowl de Atún, Quinoa, Huevo Duro y Palta',
+        mealType: 'almuerzo',
+        appliances: ['olla'],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['alta_proteina', 'digestion_ligera', 'foco_cognitivo'],
+        prepMin: 15,
+        ingredients: [
+          { foodId: 'atun', g: 130 }, { foodId: 'quinoa', g: 170 }, { foodId: 'huevo', g: 110 },
+          { foodId: 'palta', g: 70 }, { foodId: 'tomate', g: 100 }, { foodId: 'limon', g: 15 }
+        ],
+        steps: ['Herví la quinoa y los huevos en olla.', 'Armá el bowl con quinoa tibia, atún, huevos en cuartos, tomate, palta y limón.']
+      },
+      {
+        id: 'r_salmon_arroz_brocoli',
+        name: 'Salmón a la Plancha con Arroz Integral y Brócoli',
+        mealType: 'cena',
+        appliances: ['sarten', 'olla'],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['omega3', 'foco_cognitivo', 'alta_proteina'],
+        prepMin: 18,
+        ingredients: [
+          { foodId: 'salmon', g: 160 }, { foodId: 'arroz_integral', g: 170 }, { foodId: 'brocoli', g: 120 },
+          { foodId: 'limon', g: 20 }, { foodId: 'aceite_oliva', g: 8 }
+        ],
+        steps: ['Cociná el arroz integral y el brócoli al vapor/olla.', 'Sellá el salmón en sartén 3–4 minutos por lado con limón.', 'Potencia máxima de Omega-3, Vitamina D y Selenio.']
+      },
+      {
+        id: 'r_sardinas_papa_rucula',
+        name: 'Plato Mediterráneo de Sardinas, Papa y Rúcula',
+        mealType: 'cena',
+        appliances: ['olla'],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['omega3', 'foco_cognitivo', 'digestion_ligera'],
+        prepMin: 14,
+        ingredients: [
+          { foodId: 'sardinas', g: 130 }, { foodId: 'papa', g: 200 }, { foodId: 'rucula', g: 60 },
+          { foodId: 'tomate', g: 100 }, { foodId: 'aceite_oliva', g: 10 }, { foodId: 'limon', g: 15 }
+        ],
+        steps: ['Herví las papas en rodajas en olla.', 'Serví con sardinas, rúcula fresca, tomate, aceite de oliva y limón (Calcio + Omega-3).']
+      },
+      {
+        id: 'r_revuelto_gramajo_fit',
+        name: 'Revuelto Gramajo Fit (Papa al Micro, Pollo y Huevo)',
+        mealType: 'cena',
+        appliances: ['sarten', 'microondas'],
+        dietTypes: ['omnivoro'],
+        tags: ['anti_antojo', 'alta_proteina'],
+        prepMin: 14,
+        ingredients: [
+          { foodId: 'pollo_pechuga', g: 150 }, { foodId: 'huevo', g: 110 }, { foodId: 'papa', g: 190 },
+          { foodId: 'cebolla', g: 60 }, { foodId: 'morron_rojo', g: 60 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Cociná la papa en bastones finos 5 min en microondas.', 'Salteá cebolla, morrón, pollo y papas en sartén hasta dorar.', 'Agregá los huevos batidos y mezclá fuera del fuego para que quede súper jugoso.']
+      },
+      {
+        id: 'r_risotto_pollo_champi',
+        name: 'Arroz Cremoso de Pollo, Champiñones y Espinaca',
+        mealType: 'almuerzo',
+        appliances: ['olla'],
+        dietTypes: ['omnivoro'],
+        tags: ['anti_antojo', 'alta_proteina'],
+        prepMin: 18,
+        ingredients: [
+          { foodId: 'pollo_muslo', g: 160 }, { foodId: 'arroz_blanco', g: 180 }, { foodId: 'champinones', g: 100 },
+          { foodId: 'espinaca', g: 60 }, { foodId: 'queso_untable', g: 25 }, { foodId: 'cebolla', g: 50 }
+        ],
+        steps: ['Dorá el pollo con cebolla y champiñones en la olla.', 'Sumá el arroz cocido (o cocinalo ahí con caldo), espinaca y queso untable para cremosidad.']
+      },
+      {
+        id: 'r_bowl_micro_atun',
+        name: 'Bowl Express de Microondas: Arroz, Atún, Palta y Tomate',
+        mealType: 'almuerzo',
+        appliances: ['microondas'],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['digestion_ligera', 'alta_proteina'],
+        prepMin: 5,
+        ingredients: [
+          { foodId: 'arroz_blanco', g: 180 }, { foodId: 'atun', g: 140 }, { foodId: 'palta', g: 75 },
+          { foodId: 'tomate', g: 120 }, { foodId: 'aceite_oliva', g: 8 }, { foodId: 'limon', g: 15 }
+        ],
+        steps: ['Calentá el arroz en microondas 2 minutos.', 'Sumá atún, tomate picado, palta, aceite de oliva y limón. Listo en 5 minutos.']
+      },
+      {
+        id: 'r_merluza_sarten_batata',
+        name: 'Merluza al Limón con Batata y Zapallito Salteado',
+        mealType: 'cena',
+        appliances: ['sarten', 'microondas'],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['digestion_ligera', 'alta_proteina'],
+        prepMin: 14,
+        ingredients: [
+          { foodId: 'merluza', g: 200 }, { foodId: 'batata', g: 180 }, { foodId: 'zapallito', g: 150 },
+          { foodId: 'aceite_oliva', g: 12 }, { foodId: 'limon', g: 20 }
+        ],
+        steps: ['Cociná la batata en microondas 6 min.', 'Sellá la merluza con limón y salteá el zapallito en la misma sartén.']
+      },
+      {
+        id: 'r_tofu_garbanzos_bowl',
+        name: 'Bowl Proteico de Tofu Dorado, Garbanzos y Espinaca',
+        mealType: 'almuerzo',
+        appliances: ['sarten', 'olla'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['alta_proteina', 'foco_cognitivo'],
+        prepMin: 15,
+        ingredients: [
+          { foodId: 'tofu', g: 180 }, { foodId: 'garbanzos', g: 140 }, { foodId: 'arroz_integral', g: 140 },
+          { foodId: 'espinaca', g: 60 }, { foodId: 'nueces', g: 20 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Dorá el tofu en cubos en sartén con pimentón y salsa de soja/sal.', 'Serví sobre arroz integral, garbanzos tibios, espinaca fresca y nueces.']
+      },
+      {
+        id: 'r_guiso_lentejas_veg',
+        name: 'Cazuela Proteica de Lentejas, Porotos y Batata',
+        mealType: 'cena',
+        appliances: ['olla'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['anti_antojo', 'digestion_ligera'],
+        prepMin: 18,
+        ingredients: [
+          { foodId: 'lentejas', g: 160 }, { foodId: 'porotos', g: 120 }, { foodId: 'batata', g: 150 },
+          { foodId: 'tomate', g: 120 }, { foodId: 'morron_rojo', g: 70 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Salteá morrón y tomate en olla, agregá batata en cubos pequeños con un poco de agua.', 'Cuando esté tierna sumá lentejas y porotos cocidos y cociná 6 minutos más.']
+      },
+      {
+        id: 'r_ensalada_completa_nocook',
+        name: 'Ensalada Power Sin Cocción: Atún, Garbanzos y Palta',
+        mealType: 'almuerzo',
+        appliances: [],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['digestion_ligera', 'alta_proteina'],
+        prepMin: 5,
+        ingredients: [
+          { foodId: 'atun', g: 130 }, { foodId: 'garbanzos', g: 140 }, { foodId: 'palta', g: 75 },
+          { foodId: 'tomate', g: 120 }, { foodId: 'rucula', g: 60 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Mezclá todos los ingredientes en un bowl grande y condimentá con oliva y limón.']
+      },
+      {
+        id: 'r_pollo_horno_batata',
+        name: 'Pollo al Horno con Batatas, Brócoli y Oliva',
+        mealType: 'cena',
+        appliances: ['horno'],
+        dietTypes: ['omnivoro'],
+        tags: ['alta_proteina', 'anti_antojo'],
+        prepMin: 30,
+        ingredients: [
+          { foodId: 'pollo_muslo', g: 190 }, { foodId: 'batata', g: 200 }, { foodId: 'brocoli', g: 120 },
+          { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Colocá el pollo y las batatas en placa de horno a 200°C por 25 min.', 'Agregá el brócoli en los últimos 8 minutos con aceite de oliva.']
+      },
+      {
+        id: 'r_salmon_airfryer',
+        name: 'Salmón Crujiente en Airfryer con Papas y Ensalada',
+        mealType: 'cena',
+        appliances: ['airfryer'],
+        dietTypes: ['omnivoro', 'pescetariano'],
+        tags: ['omega3', 'alta_proteina'],
+        prepMin: 16,
+        ingredients: [
+          { foodId: 'salmon', g: 160 }, { foodId: 'papa', g: 200 }, { foodId: 'rucula', g: 50 },
+          { foodId: 'tomate', g: 100 }, { foodId: 'aceite_oliva', g: 8 }
+        ],
+        steps: ['Cociná las papas en cubos 12 min a 200°C en Airfryer.', 'Sumá el salmón 8 min a 190°C y serví con ensalada fresca de rúcula y tomate.']
+      },
+      {
+        id: 'r_pollo_vaporera',
+        name: 'Bowl Zen en Vaporera: Pollo, Arroz, Brócoli y Palta',
+        mealType: 'almuerzo',
+        appliances: ['vaporera'],
+        dietTypes: ['omnivoro'],
+        tags: ['digestion_ligera', 'alta_proteina'],
+        prepMin: 20,
+        ingredients: [
+          { foodId: 'pollo_pechuga', g: 180 }, { foodId: 'arroz_blanco', g: 180 }, { foodId: 'brocoli', g: 120 },
+          { foodId: 'palta', g: 70 }, { foodId: 'aceite_oliva', g: 10 }
+        ],
+        steps: ['Cociná arroz, pollo y brócoli en la vaporera/arrocera.', 'Serví con palta fresca y aceite de oliva extra virgen.']
+      },
+      {
+        id: 'r_huevos_quinoa_veg',
+        name: 'Sartén Proteico Vegetariano: Huevos, Quinoa, Champi y Queso',
+        mealType: 'cena',
+        appliances: ['sarten', 'olla'],
+        dietTypes: ['omnivoro', 'pescetariano', 'vegetariano'],
+        tags: ['foco_cognitivo', 'anti_antojo'],
+        prepMin: 15,
+        ingredients: [
+          { foodId: 'huevo', g: 165 }, { foodId: 'quinoa', g: 160 }, { foodId: 'champinones', g: 100 },
+          { foodId: 'queso_fresco', g: 40 }, { foodId: 'espinaca', g: 60 }, { foodId: 'aceite_oliva', g: 8 }
+        ],
+        steps: ['Salteá champiñones y espinaca en sartén.', 'Sumá la quinoa cocida, los huevos y el queso fresco en cubos hasta fundir.']
+      }
+    ];
+
+    // =========================================================================
+    // 4. STATE MANAGEMENT & DATE HELPERS
+    // =========================================================================
+    function getTodayISO(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function getDayIndexFromISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const jsDay = new Date(y, m - 1, d).getDay(); // 0=Sun..6=Sat
+      return jsDay === 0 ? 6 : jsDay - 1; // 0=Mon..6=Sun
+    }
+
+    let state = loadState();
+    let currentTab = 'hoy';
+    let selectedDate = getTodayISO();
+    let selectedMenuDay = getDayIndexFromISO(selectedDate);
+    let selectedMicroTab = 'cognitivo';
+    let chartInstances = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { profile: null, targets: null, weeklyMenu: null, logs: {}, weightLog: [], shoppingChecks: {}, customShopping: [] };
+        return JSON.parse(raw);
+      } catch (e) {
+        return { profile: null, targets: null, weeklyMenu: null, logs: {}, weightLog: [], shoppingChecks: {}, customShopping: [] };
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getDayLog(iso) {
+      if (!state.logs[iso]) {
+        state.logs[iso] = { entries: [], waterMl: 0, habits: {}, loggedMealIndices: [] };
+      }
+      return state.logs[iso];
+    }
+
+    // =========================================================================
+    // 5. SCIENCE-BASED CALCULATION ENGINE
+    // =========================================================================
+    function computeTargets(p) {
+      const w = parseFloat(p.weight) || 70;
+      const h = parseFloat(p.height) || 175;
+      const age = parseInt(p.age, 10) || 25;
+      const isMale = p.sex === 'M';
+
+      // Mifflin-St Jeor RMR
+      const rmr = isMale ? (10 * w + 6.25 * h - 5 * age + 5) : (10 * w + 6.25 * h - 5 * age - 161);
+
+      // TDEE
+      const baseSedentary = rmr * 1.2;
+      const stepNeat = Math.max(0, (p.steps || 8000) - 3500) * 0.04 * (w / 70);
+      const gymEat = ((p.gymDays || 0) * 320) / 7;
+      const sportsEat = ((p.sportHours || 0) * 500) / 7;
+      const longEat = ((p.longKm || 0) * 55) / 7;
+      const tdee = Math.round(baseSedentary + stepNeat + gymEat + sportsEat + longEat);
+
+      let rawTarget = tdee;
+      if (p.goal === 'recomp') rawTarget = tdee - 250;
+      else if (p.goal === 'fatloss') rawTarget = tdee - 450;
+      else if (p.goal === 'gain') rawTarget = tdee + 250;
+
+      // Safety Floor: never below RMR or 1200 kcal
+      const kcal = Math.max(1200, Math.round(rmr), Math.round(rawTarget));
+
+      // Macros
+      const protMult = (p.goal === 'recomp' || p.goal === 'fatloss') ? 2.0 : 1.8;
+      const protein = Math.round(Math.max(1.4 * w, Math.min(2.2 * w, w * protMult)));
+      const fatMinFromKcal = (kcal * 0.22) / 9;
+      const fat = Math.round(Math.max(fatMinFromKcal, w * 0.9));
+      const carbs = Math.max(60, Math.round((kcal - protein * 4 - fat * 9) / 4));
+      const fiber = Math.min(48, Math.max(28, Math.round((kcal / 1000) * 14)));
+      const highActivity = (p.gymDays >= 4 || p.steps >= 10000 || p.sportHours >= 3);
+      const omega3 = (isMale ? 1600 : 1100) + (highActivity ? 300 : 0);
+      const sugarCap = 35;
+
+      // 14 Micronutrients
+      const micros = {
+        col: isMale ? 550 : 425,
+        b12: 2.4,
+        b9: 400,
+        fe: isMale ? 8 : 18,
+        zn: isMale ? 11 : 8,
+        mg: (isMale ? 420 : 320) + (highActivity ? 30 : 0),
+        pot: isMale ? 3400 : 2600,
+        na: 2300 + (highActivity ? 400 : 0),
+        ca: 1000,
+        vd: 15,
+        vc: isMale ? 90 : 75,
+        va: isMale ? 900 : 700,
+        ve: 15,
+        se: 55
+      };
+
+      // Hydration
+      const waterMl = Math.round(w * 35 + (p.gymDays >= 4 ? 500 : 250) + (p.steps >= 10000 ? 300 : 0));
+
+      return { rmr: Math.round(rmr), tdee, kcal, protein, carbs, fat, fiber, omega3, sugarCap, micros, waterMl };
+    }
+
+    // =========================================================================
+    // 6. NUTRIENT AGGREGATION & APPLIANCE-AWARE MENU GENERATOR
+    // =========================================================================
+    function calcIngredientsNutrients(ingredients) {
+      const tot = { k:0, p:0, c:0, f:0, fib:0, om3:0, sug:0, colors: new Set() };
+      MICRO_META.forEach(m => tot[m.key] = 0);
+
+      ingredients.forEach(item => {
+        const food = FOOD_MAP[item.foodId];
+        if (!food) return;
+        const mult = (item.g || 0) / 100;
+        tot.k += food.k * mult;
+        tot.p += food.p * mult;
+        tot.c += food.c * mult;
+        tot.f += food.f * mult;
+        tot.fib += food.fib * mult;
+        tot.om3 += food.om3 * mult;
+        tot.sug += food.sug * mult;
+        if (food.color) tot.colors.add(food.color);
+        MICRO_META.forEach(m => { tot[m.key] += (food[m.key] || 0) * mult; });
+      });
+      return tot;
+    }
+
+    function isRecipeCompatible(recipe, profile) {
+      if (!recipe.dietTypes.includes(profile.diet)) return false;
+      const userApps = profile.appliances || [];
+      for (const req of recipe.appliances) {
+        if (!userApps.includes(req)) return false;
+      }
+      const excl = profile.exclusions || [];
+      for (const ing of recipe.ingredients) {
+        const food = FOOD_MAP[ing.foodId];
+        if (!food) continue;
+        for (const al of (food.allergens || [])) {
+          if (excl.includes(al)) return false;
+        }
+      }
+      return true;
+    }
+
+    function getMealSlotsConfig(profile) {
+      const n = parseInt(profile.mealsPerDay, 10) || 4;
+      const wakeMin = timeToMins(profile.wakeTime || '08:00');
+      const fmt = (m) => minsToTime(m);
+
+      // Adjust calorie shares based on cravings/slump
+      const nightCrav = profile.cravingTime === 'noche';
+      const afternoonSlump = profile.cravingTime === 'tarde';
+
+      if (n === 3) {
+        return [
+          { label: 'Desayuno', type: 'desayuno', time: fmt(wakeMin + 45), share: afternoonSlump ? 0.32 : 0.28 },
+          { label: 'Almuerzo', type: 'almuerzo', time: fmt(wakeMin + 300), share: afternoonSlump ? 0.30 : 0.37 },
+          { label: 'Cena', type: 'cena', time: fmt(wakeMin + 600), share: nightCrav ? 0.38 : 0.35 }
+        ];
+      } else if (n === 5) {
+        return [
+          { label: 'Desayuno', type: 'desayuno', time: fmt(wakeMin + 45), share: 0.20 },
+          { label: 'Almuerzo', type: 'almuerzo', time: fmt(wakeMin + 240), share: afternoonSlump ? 0.22 : 0.27 },
+          { label: 'Merienda 1', type: 'merienda', time: fmt(wakeMin + 420), share: 0.14 },
+          { label: 'Cena', type: 'cena', time: fmt(wakeMin + 600), share: nightCrav ? 0.26 : 0.25 },
+          { label: 'Colación Nocturna', type: 'merienda', time: fmt(wakeMin + 720), share: nightCrav ? 0.18 : 0.14 }
+        ];
+      }
+      // Default 4 meals
+      return [
+        { label: 'Desayuno', type: 'desayuno', time: fmt(wakeMin + 45), share: 0.23 },
+        { label: 'Almuerzo', type: 'almuerzo', time: fmt(wakeMin + 270), share: afternoonSlump ? 0.25 : 0.30 },
+        { label: 'Merienda', type: 'merienda', time: fmt(wakeMin + 480), share: 0.17 },
+        { label: 'Cena', type: 'cena', time: fmt(wakeMin + 660), share: nightCrav ? 0.33 : 0.30 }
+      ];
+    }
+
+    function scaleRecipeForTarget(recipe, targetKcal) {
+      const base = calcIngredientsNutrients(recipe.ingredients);
+      const rawFactor = base.k > 0 ? targetKcal / base.k : 1;
+      const factor = Math.max(0.65, Math.min(1.75, rawFactor));
+      const scaledIngredients = recipe.ingredients.map(ing => ({
+        foodId: ing.foodId,
+        g: Math.max(5, Math.round((ing.g * factor) / 5) * 5)
+      }));
+      return {
+        recipeId: recipe.id,
+        name: recipe.name,
+        appliances: recipe.appliances,
+        prepMin: recipe.prepMin,
+        steps: recipe.steps,
+        ingredients: scaledIngredients
+      };
+    }
+
+    function generateWeeklyMenu(profile, targets) {
+      const slots = getMealSlotsConfig(profile);
+      const compatible = RECIPES.filter(r => isRecipeCompatible(r, profile));
+      const fallbackPool = compatible.length > 0 ? compatible : RECIPES.filter(r => r.appliances.length === 0);
+
+      const week = [];
+      for (let d = 0; d < 7; d++) {
+        const dayMeals = slots.map((slot, sIdx) => {
+          let pool = fallbackPool.filter(r => r.mealType === slot.type);
+          if (pool.length === 0) {
+            // Broaden breakfast/merienda or lunch/dinner
+            const altType = slot.type === 'desayuno' ? 'merienda' : slot.type === 'merienda' ? 'desayuno' : slot.type === 'almuerzo' ? 'cena' : 'almuerzo';
+            pool = fallbackPool.filter(r => r.mealType === altType);
+          }
+          if (pool.length === 0) pool = fallbackPool;
+
+          // Prioritize anti_antojo on night/evening if user has night cravings
+          if (profile.cravingTime === 'noche' && (slot.type === 'cena' || slot.label.includes('Nocturna'))) {
+            const pref = pool.filter(r => r.tags.includes('anti_antojo') || r.tags.includes('alta_proteina'));
+            if (pref.length > 0) pool = pref;
+          }
+
+          const picked = pool[(d + sIdx * 2) % pool.length];
+          const scaled = scaleRecipeForTarget(picked, targets.kcal * slot.share);
+          return { ...scaled, slotLabel: slot.label, slotType: slot.type, time: slot.time };
+        });
+        week.push(dayMeals);
+      }
+      return week;
+    }
+
+    function timeToMins(t) {
+      const [h, m] = (t || '08:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+    function minsToTime(m) {
+      const norm = ((m % 1440) + 1440) % 1440;
+      return `${String(Math.floor(norm / 60)).padStart(2,'0')}:${String(norm % 60).padStart(2,'0')}`;
+    }
+
+    // =========================================================================
+    // 7. 5-STEP INTERACTIVE ONBOARDING WIZARD
+    // =========================================================================
+    let obStep = 1;
+    let obDraft = {
+      name: '', sex: 'M', age: 20, weight: 71, height: 175,
+      goal: 'recomp', gymDays: 4, steps: 10000, sportHours: 2, longKm: 0,
+      wakeTime: '08:30', bedTime: '23:30', trainTime: 'tarde', cravingTime: 'noche', mealsPerDay: 4, caffeine: 'ocasional',
+      appliances: ['sarten', 'olla', 'microondas', 'licuadora'], hasScale: true,
+      diet: 'omnivoro', exclusions: [],
+      habits: ['Objetivo de agua', 'Caminata post-comida', 'Proteína / Batido', 'Creatina']
+    };
+
+    function startOnboarding(prefillFromProfile = false) {
+      if (prefillFromProfile && state.profile) {
+        obDraft = JSON.parse(JSON.stringify(state.profile));
+      }
+      obStep = 1;
+      document.getElementById('main-app-root').classList.add('hidden');
+      document.getElementById('onboarding-root').classList.remove('hidden');
+      renderOnboarding();
+    }
+
+    function renderOnboarding() {
+      const pct = (obStep / 5) * 100;
+      let body = '';
+
+      if (obStep === 1) {
+        body = `
+          <div class="space-y-4">
+            <div>
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-cyanNeon">Paso 1 de 5 • Biometría</span>
+              <h2 class="text-xl font-black text-white mt-1">Armemos tu perfil base</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Usamos Mifflin-St Jeor + NEAT real para calcular tus calorías y los 14 micronutrientes.</p>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="text-xs font-bold text-slate-300">Tu nombre</label>
+                <input id="ob-name" type="text" value="${obDraft.name}" placeholder="Ej: Matías" oninput="obDraft.name=this.value"
+                  class="mt-1 w-full h-12 px-3.5 rounded-xl bg-card border border-borderSubtle text-sm font-bold text-white focus:border-cyanNeon focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-300">Sexo biológico (para cálculo de RMR y micronutrientes)</label>
+                <div class="grid grid-cols-2 gap-2 mt-1">
+                  <button onclick="obDraft.sex='M';renderOnboarding()" class="h-12 rounded-xl border text-xs font-extrabold transition ${obDraft.sex==='M'?'bg-cyanNeon/15 border-cyanNeon text-cyanNeon':'bg-card border-borderSubtle text-slate-400'}">Masculino</button>
+                  <button onclick="obDraft.sex='F';renderOnboarding()" class="h-12 rounded-xl border text-xs font-extrabold transition ${obDraft.sex==='F'?'bg-cyanNeon/15 border-cyanNeon text-cyanNeon':'bg-card border-borderSubtle text-slate-400'}">Femenino</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="text-[11px] font-bold text-slate-300">Edad</label>
+                  <input type="number" value="${obDraft.age}" oninput="obDraft.age=Number(this.value)" class="mt-1 w-full h-12 px-3 rounded-xl bg-card border border-borderSubtle text-center font-mono font-bold text-white focus:border-cyanNeon focus:outline-none" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-300">Peso (kg)</label>
+                  <input type="number" step="0.1" value="${obDraft.weight}" oninput="obDraft.weight=Number(this.value)" class="mt-1 w-full h-12 px-3 rounded-xl bg-card border border-borderSubtle text-center font-mono font-bold text-white focus:border-cyanNeon focus:outline-none" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-300">Altura (cm)</label>
+                  <input type="number" value="${obDraft.height}" oninput="obDraft.height=Number(this.value)" class="mt-1 w-full h-12 px-3 rounded-xl bg-card border border-borderSubtle text-center font-mono font-bold text-white focus:border-cyanNeon focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>`;
+      } else if (obStep === 2) {
+        const goals = [
+          { id:'recomp', title:'Recomposición Corporal', sub:'Ganar músculo y bajar grasa (−250 kcal)' },
+          { id:'fatloss', title:'Pérdida de Grasa Sostenible', sub:'Déficit controlado (−450 kcal)' },
+          { id:'maint', title:'Mantenimiento y Rendimiento', sub:'Energía estable y foco (TDEE)' },
+          { id:'gain', title:'Ganancia Muscular Limpia', sub:'Superávit controlado (+250 kcal)' }
+        ];
+        body = `
+          <div class="space-y-4">
+            <div>
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-cyanNeon">Paso 2 de 5 • Actividad y Objetivo</span>
+              <h2 class="text-xl font-black text-white mt-1">¿Cuál es tu meta actual?</h2>
+            </div>
+            <div class="space-y-2">
+              ${goals.map(g => `
+                <button onclick="obDraft.goal='${g.id}';renderOnboarding()" class="w-full text-left p-3.5 rounded-2xl border transition ${obDraft.goal===g.id?'bg-cyanNeon/10 border-cyanNeon':'bg-card border-borderSubtle'}">
+                  <div class="text-xs font-extrabold ${obDraft.goal===g.id?'text-cyanNeon':'text-white'}">${g.title}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${g.sub}</div>
+                </button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-bold text-slate-300">Días de Gym / sem (0-7)</label>
+                <input type="number" min="0" max="7" value="${obDraft.gymDays}" oninput="obDraft.gymDays=Number(this.value)" class="mt-1 w-full h-11 px-3 rounded-xl bg-card border border-borderSubtle font-mono font-bold text-white focus:border-cyanNeon focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-300">Pasos diarios promedio</label>
+                <input type="number" step="500" value="${obDraft.steps}" oninput="obDraft.steps=Number(this.value)" class="mt-1 w-full h-11 px-3 rounded-xl bg-card border border-borderSubtle font-mono font-bold text-white focus:border-cyanNeon focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-300">Deportes extra (hs/sem)</label>
+                <input type="number" step="0.5" value="${obDraft.sportHours}" oninput="obDraft.sportHours=Number(this.value)" class="mt-1 w-full h-11 px-3 rounded-xl bg-card border border-borderSubtle font-mono font-bold text-white focus:border-cyanNeon focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-300">Sesión larga sem. (km)</label>
+                <input type="number" value="${obDraft.longKm}" oninput="obDraft.longKm=Number(this.value)" class="mt-1 w-full h-11 px-3 rounded-xl bg-card border border-borderSubtle font-mono font-bold text-white focus:border-cyanNeon focus:outline-none" />
+              </div>
+            </div>
+          </div>`;
+      } else if (obStep === 3) {
+        body = `
+          <div class="space-y-4">
+            <div>
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-cyanNeon">Paso 3 de 5 • Horarios y Ritmo</span>
+              <h2 class="text-xl font-black text-white mt-1">Sincronizá tus comidas</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-xs font-bold text-slate-300">Hora de despertar</label>
+                <input type="time" value="${obDraft.wakeTime}" oninput="obDraft.wakeTime=this.value" class="mt-1 w-full h-11 px-3 rounded-xl bg-card border border-borderSubtle font-mono text-sm font-bold text-white focus:border-cyanNeon focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-300">Hora de acostarse</label>
+                <input type="time" value="${obDraft.bedTime}" oninput="obDraft.bedTime=this.value" class="mt-1 w-full h-11 px-3 rounded-xl bg-card border border-borderSubtle font-mono text-sm font-bold text-white focus:border-cyanNeon focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-300">Comidas por día</label>
+              <div class="grid grid-cols-3 gap-2 mt-1">
+                ${[3,4,5].map(n => `<button onclick="obDraft.mealsPerDay=${n};renderOnboarding()" class="h-11 rounded-xl border text-xs font-extrabold ${obDraft.mealsPerDay===n?'bg-cyanNeon/15 border-cyanNeon text-cyanNeon':'bg-card border-borderSubtle text-slate-400'}">${n} comidas</button>`).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-300">¿Cuándo sentís más antojos o pesadez?</label>
+              <div class="grid grid-cols-2 gap-2 mt-1">
+                ${[{id:'noche',l:'Antojos a la noche'},{id:'tarde',l:'Pesadez post-almuerzo'},{id:'manana',l:'Hambre a la mañana'},{id:'ninguno',l:'Ninguno'}].map(c => `
+                  <button onclick="obDraft.cravingTime='${c.id}';renderOnboarding()" class="h-11 px-2 rounded-xl border text-[11px] font-bold ${obDraft.cravingTime===c.id?'bg-cyanNeon/15 border-cyanNeon text-cyanNeon':'bg-card border-borderSubtle text-slate-400'}">${c.l}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-300">¿Tomás cafeína / mate / té?</label>
+              <div class="grid grid-cols-3 gap-2 mt-1">
+                ${[{id:'si',l:'Sí, diario'},{id:'ocasional',l:'Ocasional'},{id:'no',l:'No tomo'}].map(c => `
+                  <button onclick="obDraft.caffeine='${c.id}';renderOnboarding()" class="h-11 rounded-xl border text-xs font-bold ${obDraft.caffeine===c.id?'bg-cyanNeon/15 border-cyanNeon text-cyanNeon':'bg-card border-borderSubtle text-slate-400'}">${c.l}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (obStep === 4) {
+        body = `
+          <div class="space-y-4">
+            <div>
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-cyanNeon">Paso 4 de 5 • Tu Cocina</span>
+              <h2 class="text-xl font-black text-white mt-1">¿Qué electrodomésticos tenés?</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Solo te vamos a asignar recetas 100% compatibles con tu cocina.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${APPLIANCES.map(a => {
+                const on = obDraft.appliances.includes(a.id);
+                return `
+                  <button onclick="toggleObAppliance('${a.id}')" class="p-3.5 rounded-2xl border flex items-center gap-2.5 text-left transition active:scale-95 ${on?'bg-cyanNeon/15 border-cyanNeon text-white shadow-cyanSm':'bg-card border-borderSubtle text-slate-400'}">
+                    <span class="text-xl">${a.icon}</span>
+                    <span class="text-xs font-bold leading-tight">${a.name}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-white">¿Tenés balanza de cocina?</div>
+                <div class="text-[10px] text-slate-400">Siempre mostramos g/ml; si ponés No, sumamos medidas caseras.</div>
+              </div>
+              <button onclick="obDraft.hasScale=!obDraft.hasScale;renderOnboarding()" class="px-3.5 py-2 rounded-xl text-xs font-black border ${obDraft.hasScale?'bg-cyanNeon text-black border-cyanNeon':'bg-oled text-slate-400 border-borderSubtle'}">
+                ${obDraft.hasScale ? 'SÍ' : 'NO'}
+              </button>
+            </div>
+          </div>`;
+      } else if (obStep === 5) {
+        body = `
+          <div class="space-y-4">
+            <div>
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-cyanNeon">Paso 5 de 5 • Alimentación y Hábitos</span>
+              <h2 class="text-xl font-black text-white mt-1">Últimos ajustes</h2>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-300">Estilo alimentario</label>
+              <div class="grid grid-cols-3 gap-2 mt-1">
+                ${[{id:'omnivoro',l:'Omnívoro'},{id:'pescetariano',l:'Pescetariano'},{id:'vegetariano',l:'Vegetariano'}].map(d => `
+                  <button onclick="obDraft.diet='${d.id}';renderOnboarding()" class="h-11 rounded-xl border text-xs font-bold ${obDraft.diet===d.id?'bg-cyanNeon/15 border-cyanNeon text-cyanNeon':'bg-card border-borderSubtle text-slate-400'}">${d.l}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-300">Exclusiones (tocá lo que NO comés)</label>
+              <div class="flex flex-wrap gap-2 mt-1.5">
+                ${EXCLUSIONS_LIST.map(ex => {
+                  const on = obDraft.exclusions.includes(ex.id);
+                  return `<button onclick="toggleObExcl('${ex.id}')" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${on?'bg-roseAlert/15 border-roseAlert text-roseAlert':'bg-card border-borderSubtle text-slate-400'}">${on?'✕ ':''}${ex.label}</button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-300">Checklist de hábitos diarios (personalizable)</label>
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                ${obDraft.habits.map((h, i) => `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-elevated border border-borderSubtle text-xs font-semibold text-slate-200">
+                    ${h} <button onclick="obDraft.habits.splice(${i},1);renderOnboarding()" class="text-slate-500 hover:text-roseAlert">✕</button>
+                  </span>
+                `).join('')}
+              </div>
+              <div class="flex gap-2 mt-2">
+                <input id="ob-new-habit" type="text" placeholder="Agregar hábito..." class="flex-1 h-10 px-3 rounded-xl bg-card border border-borderSubtle text-xs text-white focus:border-cyanNeon focus:outline-none" />
+                <button onclick="addObHabit()" class="px-3.5 h-10 rounded-xl bg-elevated border border-cyanNeon/50 text-cyanNeon text-xs font-extrabold">+ Sumar</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      document.getElementById('onboarding-root').innerHTML = `
+        <div class="flex-1 flex flex-col justify-between p-5 fade-in">
+          <div class="space-y-5">
+            <!-- Brand & Progress -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-cyanNeon/15 border border-cyanNeon/50 text-cyanNeon flex items-center justify-center font-black text-sm shadow-cyanSm">⚡</span>
+                  <span class="text-base font-black tracking-tight text-white">Neon<span class="text-cyanNeon">Eat</span></span>
+                </div>
+                <span class="text-xs font-mono font-bold text-slate-400">${obStep}/5</span>
+              </div>
+              <div class="w-full h-1.5 bg-card rounded-full overflow-hidden border border-borderSubtle">
+                <div class="h-full bg-cyanNeon transition-all duration-300 shadow-cyanSm" style="width:${pct}%"></div>
+              </div>
+            </div>
+            ${body}
+          </div>
+
+          <div class="pt-6 pb-2 flex gap-2.5">
+            ${obStep > 1 ? `<button onclick="obStep--;renderOnboarding()" class="px-5 h-13 py-3.5 rounded-2xl bg-card border border-borderSubtle text-xs font-extrabold text-slate-300">Atrás</button>` : ''}
+            ${obStep < 5
+              ? `<button onclick="obStep++;renderOnboarding()" class="flex-1 py-3.5 rounded-2xl bg-cyanNeon text-black text-xs font-black tracking-wide shadow-cyan active:scale-[0.98] transition">CONTINUAR →</button>`
+              : `<button onclick="finishOnboarding()" class="flex-1 py-3.5 rounded-2xl bg-cyanNeon text-black text-xs font-black tracking-wide shadow-cyan active:scale-[0.98] transition">⚡ CALCULAR MI PERFIL Y ARMAR MENÚ</button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleObAppliance(id) {
+      const idx = obDraft.appliances.indexOf(id);
+      if (idx >= 0) obDraft.appliances.splice(idx, 1);
+      else obDraft.appliances.push(id);
+      renderOnboarding();
+    }
+    function toggleObExcl(id) {
+      const idx = obDraft.exclusions.indexOf(id);
+      if (idx >= 0) obDraft.exclusions.splice(idx, 1);
+      else obDraft.exclusions.push(id);
+      renderOnboarding();
+    }
+    function addObHabit() {
+      const inp = document.getElementById('ob-new-habit');
+      const v = (inp.value || '').trim();
+      if (!v) return;
+      obDraft.habits.push(v);
+      renderOnboarding();
+    }
+
+    function finishOnboarding() {
+      if (!obDraft.name.trim()) obDraft.name = 'Atleta';
+      state.profile = JSON.parse(JSON.stringify(obDraft));
+      state.targets = computeTargets(state.profile);
+      state.weeklyMenu = generateWeeklyMenu(state.profile, state.targets);
+      if (!state.weightLog || state.weightLog.length === 0) {
+        state.weightLog = [{ date: getTodayISO(), weight: parseFloat(state.profile.weight) || 70 }];
+      }
+      saveState();
+      document.getElementById('onboarding-root').classList.add('hidden');
+      document.getElementById('main-app-root').classList.remove('hidden');
+      switchTab('hoy');
+      showToast('⚡ Perfil y menú semanal generados');
+    }
+
+    // =========================================================================
+    // 8. NAVIGATION & HEADER
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-cyanNeon', active);
+        btn.classList.toggle('bg-cyanNeon/10', active);
+        btn.classList.toggle('text-slate-500', !active);
+      });
+      renderHeader();
+      if (tab === 'hoy') renderHoyTab();
+      else if (tab === 'menu') renderMenuTab();
+      else if (tab === 'compras') renderComprasTab();
+      else if (tab === 'progreso') renderProgresoTab();
+      else if (tab === 'perfil') renderPerfilTab();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderHeader() {
+      const isToday = selectedDate === getTodayISO();
+      const dayLabel = isToday ? 'Hoy' : `${DAYS_LABELS[getDayIndexFromISO(selectedDate)]} ${selectedDate.slice(5)}`;
+      document.getElementById('top-header').innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-cyanNeon/15 border border-cyanNeon/50 text-cyanNeon flex items-center justify-center font-black text-xs shadow-cyanSm">⚡</span>
+            <div>
+              <div class="text-sm font-black text-white leading-none">Neon<span class="text-cyanNeon">Eat</span></div>
+              <div class="text-[10px] text-slate-400 font-medium mt-0.5">Hola, ${state.profile.name}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            ${currentTab === 'hoy' ? `
+              <div class="flex items-center bg-card border border-borderSubtle rounded-xl px-1">
+                <button onclick="shiftSelectedDate(-1)" class="w-7 h-8 text-slate-400 font-bold">‹</button>
+                <span class="text-[11px] font-mono font-bold text-white px-1">${dayLabel}</span>
+                <button onclick="shiftSelectedDate(1)" class="w-7 h-8 text-slate-400 font-bold">›</button>
+              </div>
+              <button onclick="openGapCloserModal()" class="h-8 px-2.5 rounded-xl bg-cyanNeon/15 border border-cyanNeon/50 text-cyanNeon text-[11px] font-extrabold active:scale-95">⚡ Falta</button>
+            ` : `<span class="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-xl bg-card border border-borderSubtle text-cyanNeon">${state.targets.kcal} kcal</span>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function shiftSelectedDate(delta) {
+      const [y, m, d] = selectedDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + delta);
+      selectedDate = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      renderHeader();
+      renderHoyTab();
+    }
+
+    // =========================================================================
+    // 9. TAB 1: HOY (DASHBOARD, NEONSCORE, 14 MICROS, HYDRATION, LOGGER)
+    // =========================================================================
+    function calcDayTotals(iso) {
+      const log = getDayLog(iso);
+      const allIngs = log.entries.map(e => ({ foodId: e.foodId, g: e.g }));
+      return calcIngredientsNutrients(allIngs);
+    }
+
+    function calcNeonScore(tot, log, t) {
+      // 25 pts Kcal/Protein, 35 pts 14 Micros, 15 pts Fiber & Omega3, 15 pts Hydration, 10 pts Plant Colors
+      const pRatio = Math.min(1, tot.p / t.protein);
+      const kDiff = Math.abs(tot.k - t.kcal) / t.kcal;
+      const kScore = tot.k === 0 ? 0 : Math.max(0, 1 - kDiff);
+      const sMacro = (pRatio * 0.65 + kScore * 0.35) * 25;
+
+      let microSum = 0;
+      MICRO_META.forEach(m => { microSum += Math.min(1, (tot[m.key] || 0) / t.micros[m.key]); });
+      const sMicro = (microSum / MICRO_META.length) * 35;
+
+      const sQual = (Math.min(1, tot.fib / t.fiber) * 0.5 + Math.min(1, tot.om3 / t.omega3) * 0.5) * 15;
+      const sHydro = Math.min(1, (log.waterMl || 0) / t.waterMl) * 15;
+      const sColors = Math.min(1, tot.colors.size / 5) * 10;
+
+      return {
+        total: Math.round(sMacro + sMicro + sQual + sHydro + sColors),
+        sMacro: Math.round(sMacro), sMicro: Math.round(sMicro), sQual: Math.round(sQual),
+        sHydro: Math.round(sHydro), sColors: Math.round(sColors)
+      };
+    }
+
+    function statusColor(pct) {
+      if (pct >= 85) return 'bg-emeraldOk';
+      if (pct >= 50) return 'bg-amberWarn';
+      return 'bg-roseAlert';
+    }
+
+    function renderHoyTab() {
+      const t = state.targets;
+      const log = getDayLog(selectedDate);
+      const tot = calcDayTotals(selectedDate);
+      const score = calcNeonScore(tot, log, t);
+      const dayIdx = getDayIndexFromISO(selectedDate);
+      const plannedMeals = state.weeklyMenu[dayIdx] || [];
+
+      const circ = 2 * Math.PI * 34;
+      const dashOffset = circ * (1 - score.total / 100);
+      const kcalPct = Math.min(100, Math.round((tot.k / t.kcal) * 100));
+
+      // Caffeine cutoff (~8h before bedtime)
+      const cutoffTime = minsToTime(timeToMins(state.profile.bedTime || '23:30') - 480);
+
+      let html = `<div class="space-y-4 fade-in">`;
+
+      // 1. NEONSCORE RING CARD
+      html += `
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4 flex items-center gap-4">
+          <div class="relative w-20 h-20 flex items-center justify-center shrink-0">
+            <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="#131722" stroke-width="6"></circle>
+              <circle cx="40" cy="40" r="34" fill="none" stroke="#00F0FF" stroke-width="6" stroke-linecap="round"
+                stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"></circle>
+            </svg>
+            <div class="absolute text-center">
+              <div class="text-xl font-mono font-black text-white leading-none">${score.total}</div>
+              <div class="text-[8px] font-bold uppercase text-cyanNeon">SCORE</div>
+            </div>
+          </div>
+          <div class="flex-1 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">NeonScore Diario</span>
+              <span class="text-[10px] font-mono text-slate-400">${tot.colors.size}/5 colores</span>
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]">
+              <div class="flex justify-between text-slate-400"><span>Macros</span><span class="font-mono text-white font-bold">${score.sMacro}/25</span></div>
+              <div class="flex justify-between text-slate-400"><span>14 Micros</span><span class="font-mono text-cyanNeon font-bold">${score.sMicro}/35</span></div>
+              <div class="flex justify-between text-slate-400"><span>Fibra/Ω3</span><span class="font-mono text-white font-bold">${score.sQual}/15</span></div>
+              <div class="flex justify-between text-slate-400"><span>Agua</span><span class="font-mono text-emeraldOk font-bold">${score.sHydro}/15</span></div>
+            </div>
+            <div class="flex items-center gap-1.5 pt-0.5">
+              ${PLANT_COLORS.map(pc => {
+                const has = tot.colors.has(pc.id);
+                return `<span title="${pc.label}" class="w-3.5 h-3.5 rounded-full border transition ${has?'scale-110':'opacity-25'}" style="background:${pc.hex};border-color:${has?'#fff':'transparent'}"></span>`;
+              }).join('')}
+              <span class="text-[9px] text-slate-500 ml-1">Diversidad vegetal</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 2. MACROS & QUALITY CARD
+      html += `
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3.5">
+          <div class="flex items-baseline justify-between">
+            <div>
+              <span class="text-[10px] font-mono font-bold uppercase text-slate-400">Calorías</span>
+              <div class="text-xl font-mono font-black text-white">${Math.round(tot.k)} <span class="text-xs text-slate-500 font-bold">/ ${t.kcal} kcal</span></div>
+            </div>
+            <span class="text-xs font-mono font-bold ${tot.k > t.kcal + 150 ? 'text-roseAlert' : 'text-cyanNeon'}">${Math.max(0, t.kcal - Math.round(tot.k))} rest.</span>
+          </div>
+          <div class="w-full h-2 bg-oled rounded-full overflow-hidden border border-borderSubtle">
+            <div class="h-full bg-gradient-to-r from-cyanSec to-cyanNeon rounded-full transition-all" style="width:${kcalPct}%"></div>
+          </div>
+
+          <!-- 3 Macros -->
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { l:'Proteína', v:Math.round(tot.p), max:t.protein, u:'g', c:'bg-cyanNeon' },
+              { l:'Carbos', v:Math.round(tot.c), max:t.carbs, u:'g', c:'bg-emeraldOk' },
+              { l:'Grasas', v:Math.round(tot.f), max:t.fat, u:'g', c:'bg-amberWarn' }
+            ].map(m => {
+              const p = Math.min(100, Math.round((m.v / m.max) * 100));
+              return `
+                <div class="bg-oled border border-borderSubtle rounded-2xl p-2.5 space-y-1.5">
+                  <div class="text-[10px] font-bold text-slate-400">${m.l}</div>
+                  <div class="text-xs font-mono font-black text-white">${m.v}<span class="text-[10px] text-slate-500">/${m.max}${m.u}</span></div>
+                  <div class="w-full h-1.5 bg-card rounded-full overflow-hidden"><div class="h-full ${m.c} rounded-full" style="width:${p}%"></div></div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <!-- 3 Quality Bars -->
+          <div class="grid grid-cols-3 gap-2 pt-0.5">
+            ${[
+              { l:'Fibra', v:Math.round(tot.fib), max:t.fiber, u:'g', inv:false },
+              { l:'Omega-3', v:Math.round(tot.om3), max:t.omega3, u:'mg', inv:false },
+              { l:'Azúcar', v:Math.round(tot.sug), max:t.sugarCap, u:'g', inv:true }
+            ].map(q => {
+              const p = Math.min(100, Math.round((q.v / q.max) * 100));
+              const col = q.inv ? (q.v > q.max ? 'bg-roseAlert' : 'bg-emeraldOk') : statusColor(p);
+              return `
+                <div class="bg-elevated/60 border border-borderSubtle/70 rounded-xl px-2.5 py-2 space-y-1">
+                  <div class="flex justify-between text-[9px] font-bold text-slate-400"><span>${q.l}</span><span class="font-mono text-slate-200">${q.v}/${q.max}${q.u}</span></div>
+                  <div class="w-full h-1 bg-oled rounded-full overflow-hidden"><div class="h-full ${col} rounded-full" style="width:${p}%"></div></div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      // 3. 14 MICRONUTRIENTS PANEL
+      const groupMicros = MICRO_META.filter(m => m.group === selectedMicroTab);
+      html += `
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">14 Micronutrientes</h3>
+            <span class="text-[10px] text-slate-500">Tocá uno para ver fuentes</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 bg-oled p-1 rounded-xl border border-borderSubtle">
+            ${[{id:'cognitivo',l:'🧠 Cognitivo'},{id:'fisico',l:'⚡ Físico'},{id:'celular',l:'🛡️ Celular'}].map(tb => `
+              <button onclick="selectedMicroTab='${tb.id}';renderHoyTab()" class="py-1.5 rounded-lg text-[10px] font-extrabold transition ${selectedMicroTab===tb.id?'bg-elevated text-cyanNeon border border-cyanNeon/40':'text-slate-400'}">${tb.l}</button>
+            `).join('')}
+          </div>
+          <div class="space-y-2">
+            ${groupMicros.map(m => {
+              const val = Math.round((tot[m.key] || 0) * 10) / 10;
+              const target = t.micros[m.key];
+              const pct = Math.min(100, Math.round((val / target) * 100));
+              return `
+                <button onclick="openMicroInfoModal('${m.key}')" class="w-full text-left bg-oled border border-borderSubtle/80 rounded-xl px-3 py-2 space-y-1 active:scale-[0.99] transition">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold text-slate-200">${m.name}</span>
+                    <span class="font-mono font-bold text-slate-300">${val} <span class="text-slate-500">/ ${target} ${m.unit}</span> <span class="ml-1 ${pct>=85?'text-emeraldOk':pct>=50?'text-amberWarn':'text-roseAlert'}">${pct}%</span></span>
+                  </div>
+                  <div class="w-full h-1.5 bg-card rounded-full overflow-hidden">
+                    <div class="h-full ${statusColor(pct)} rounded-full" style="width:${pct}%"></div>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      // 4. HYDRATION, CAFFEINE & DAILY HABITS
+      const waterPct = Math.min(100, Math.round(((log.waterMl || 0) / t.waterMl) * 100));
+      html += `
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-extrabold text-white">💧 Hidratación</div>
+              <div class="text-[11px] font-mono text-cyanNeon font-bold">${((log.waterMl||0)/1000).toFixed(2)} L <span class="text-slate-500">/ ${(t.waterMl/1000).toFixed(2)} L</span></div>
+            </div>
+            ${state.profile.caffeine !== 'no' ? `<span class="text-[10px] font-mono px-2.5 py-1 rounded-xl bg-amberWarn/10 border border-amberWarn/30 text-amberWarn">☕ Corte: ${cutoffTime}</span>` : ''}
+          </div>
+          <div class="w-full h-2 bg-oled rounded-full overflow-hidden border border-borderSubtle">
+            <div class="h-full bg-cyanNeon rounded-full transition-all" style="width:${waterPct}%"></div>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${[250, 500, 1000, 2000].map(ml => `
+              <button onclick="addWater(${ml})" class="h-9 rounded-xl bg-oled border border-borderSubtle text-[11px] font-mono font-bold text-cyanNeon active:scale-95">+${ml>=1000?(ml/1000)+'L':ml+'ml'}</button>
+            `).join('')}
+          </div>
+
+          ${(state.profile.habits && state.profile.habits.length > 0) ? `
+            <div class="pt-2 border-t border-borderSubtle/70 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Hábitos de hoy</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${state.profile.habits.map(h => {
+                  const done = !!log.habits[h];
+                  return `<button onclick="toggleHabit('${h.replace(/'/g,"\\'")}')" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold transition ${done?'bg-emeraldOk/15 border-emeraldOk text-emeraldOk':'bg-oled border-borderSubtle text-slate-400'}">${done?'✓ ':''}${h}</button>`;
+                }).join('')}
+              </div>
+            </div>` : ''}
+        </div>
+      `;
+
+      // 5. TODAY'S MEALS TIMELINE
+      html += `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Comidas de ${DAYS_FULL[dayIdx]}</h3>
+            <button onclick="openFreeFoodModal()" class="text-[11px] font-extrabold text-cyanNeon">+ Alimento libre</button>
+          </div>
+      `;
+
+      plannedMeals.forEach((meal, idx) => {
+        const mTot = calcIngredientsNutrients(meal.ingredients);
+        const isLogged = (log.loggedMealIndices || []).includes(idx);
+        const appBadges = meal.appliances.length === 0 ? '🥗 Sin cocción' : meal.appliances.map(a => {
+          const obj = APPLIANCES.find(x => x.id === a);
+          return obj ? `${obj.icon} ${obj.name.split(' ')[0]}` : a;
+        }).join(' · ');
+
+        html += `
+          <div class="bg-card border ${isLogged?'border-emeraldOk/50':'border-borderSubtle'} rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-mono font-bold text-cyanNeon">${meal.time}</span>
+                  <span class="text-[10px] font-bold uppercase text-slate-400">${meal.slotLabel}</span>
+                  <span class="text-[10px] text-slate-500">• ${appBadges}</span>
+                </div>
+                <h4 class="text-sm font-extrabold text-white mt-0.5 leading-snug">${meal.name}</h4>
+              </div>
+              <div class="text-right shrink-0 font-mono">
+                <div class="text-xs font-black text-white">${Math.round(mTot.k)} kcal</div>
+                <div class="text-[10px] text-slate-400">P:${Math.round(mTot.p)} C:${Math.round(mTot.c)} G:${Math.round(mTot.f)}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="logPlannedMeal(${dayIdx}, ${idx})" class="h-10 rounded-xl text-xs font-extrabold transition active:scale-95 ${isLogged?'bg-emeraldOk text-black':'bg-cyanNeon text-black shadow-cyanSm'}">
+                ${isLogged ? '✔ Registrada' : '✔ Registrar'}
+              </button>
+              <button onclick="openRecipeModal(${dayIdx}, ${idx})" class="h-10 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-slate-200 active:scale-95">Ver Receta</button>
+              <button onclick="rotateMeal(${dayIdx}, ${idx}, true)" class="h-10 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-slate-300 active:scale-95">🔄 Cambiar</button>
+            </div>
+          </div>
+        `;
+      });
+
+      // 6. FREE FOODS LOGGED TODAY
+      const freeEntries = log.entries.filter(e => e.source === 'free');
+      html += `
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-slate-300">Alimentos Libres / Extras (${freeEntries.length})</h4>
+            <button onclick="openFreeFoodModal()" class="px-3 py-1.5 rounded-xl bg-elevated border border-cyanNeon/40 text-cyanNeon text-[11px] font-extrabold">+ Registrar</button>
+          </div>
+          ${freeEntries.length === 0 ? `<p class="text-[11px] text-slate-500">No registraste extras hoy. Podés sumar cualquier alimento o permitido con 1 toque.</p>` : `
+            <div class="space-y-1.5">
+              ${log.entries.map((e, i) => e.source !== 'free' ? '' : (() => {
+                const f = FOOD_MAP[e.foodId];
+                if (!f) return '';
+                return `
+                  <div class="flex items-center justify-between bg-oled border border-borderSubtle rounded-xl px-3 py-2">
+                    <div>
+                      <div class="text-xs font-bold text-white">${f.name} <span class="font-mono text-cyanNeon">${e.g}g</span></div>
+                      <div class="text-[10px] font-mono text-slate-400">${Math.round(f.k*e.g/100)} kcal · P:${Math.round(f.p*e.g/100)}g</div>
+                    </div>
+                    <button onclick="removeLogEntry(${i})" class="w-8 h-8 rounded-lg bg-card text-slate-500 hover:text-roseAlert text-xs font-bold">✕</button>
+                  </div>`;
+              })()).join('')}
+            </div>`}
+        </div>
+      `;
+
+      html += `</div>`;
+      document.getElementById('main-content').innerHTML = html;
+    }
+
+    function addWater(ml) {
+      const log = getDayLog(selectedDate);
+      log.waterMl = (log.waterMl || 0) + ml;
+      saveState();
+      renderHoyTab();
+      showToast(`💧 +${ml} ml registrados`);
+    }
+
+    function toggleHabit(h) {
+      const log = getDayLog(selectedDate);
+      log.habits[h] = !log.habits[h];
+      saveState();
+      renderHoyTab();
+    }
+
+    function logPlannedMeal(dayIdx, mealIdx) {
+      const log = getDayLog(selectedDate);
+      const meal = state.weeklyMenu[dayIdx][mealIdx];
+      if (!meal) return;
+      const pos = log.loggedMealIndices.indexOf(mealIdx);
+      if (pos >= 0) {
+        // Unlog
+        log.loggedMealIndices.splice(pos, 1);
+        log.entries = log.entries.filter(e => !(e.source === 'meal' && e.mealIdx === mealIdx));
+        showToast('Comida quitada del registro');
+      } else {
+        log.loggedMealIndices.push(mealIdx);
+        meal.ingredients.forEach(ing => {
+          log.entries.push({ foodId: ing.foodId, g: ing.g, source: 'meal', mealIdx });
+        });
+        showToast(`✔ ${meal.slotLabel} registrada (+14 micros)`);
+      }
+      saveState();
+      renderHoyTab();
+    }
+
+    function removeLogEntry(idx) {
+      const log = getDayLog(selectedDate);
+      log.entries.splice(idx, 1);
+      saveState();
+      renderHoyTab();
+    }
+
+    // =========================================================================
+    // 10. MODALS: FREE FOOD, GAP CLOSER, RECIPE, MICRO INFO
+    // =========================================================================
+    function showModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = html;
+      root.classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+
+    function openMicroInfoModal(key) {
+      const meta = MICRO_META.find(m => m.key === key);
+      if (!meta) return;
+      const excl = state.profile.exclusions || [];
+      const topFoods = FOODS
+        .filter(f => !(f.allergens || []).some(a => excl.includes(a)) && (f[key] || 0) > 0)
+        .sort((a, b) => (b[key] || 0) - (a[key] || 0))
+        .slice(0, 6);
+
+      showModal(`
+        <div class="w-full max-w-[460px] bg-card border-t sm:border border-borderSubtle rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-[10px] font-mono uppercase text-cyanNeon">Micronutriente</span>
+              <h3 class="text-lg font-black text-white">${meta.name}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">${meta.desc}</p>
+            </div>
+            <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-oled border border-borderSubtle text-slate-300 font-bold">✕</button>
+          </div>
+          <div class="space-y-2">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Mejores fuentes compatibles (cada 100g)</div>
+            ${topFoods.map(f => `
+              <div class="flex items-center justify-between bg-oled border border-borderSubtle rounded-xl px-3 py-2.5">
+                <div>
+                  <div class="text-xs font-bold text-white">${f.name}</div>
+                  <div class="text-[10px] text-slate-500">${f.unit}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-black text-cyanNeon">${f[key]} ${meta.unit}</span>
+                  <button onclick="quickAddFood('${f.id}', 100);closeModal()" class="px-2.5 py-1 rounded-lg bg-cyanNeon/15 text-cyanNeon text-[10px] font-extrabold">+100g</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    function openGapCloserModal() {
+      const t = state.targets;
+      const tot = calcDayTotals(selectedDate);
+      const remP = Math.max(0, Math.round(t.protein - tot.p));
+      const remK = Math.max(0, Math.round(t.kcal - tot.k));
+      const remFib = Math.max(0, Math.round(t.fiber - tot.fib));
+      const remOm3 = Math.max(0, Math.round(t.omega3 - tot.om3));
+
+      // Lowest 3 micros
+      const microRatios = MICRO_META.map(m => ({
+        ...m,
+        pct: Math.round(((tot[m.key] || 0) / t.micros[m.key]) * 100)
+      })).sort((a, b) => a.pct - b.pct).slice(0, 3);
+
+      // Suggest 4 real foods filtered by exclusions
+      const excl = state.profile.exclusions || [];
+      const avail = FOODS.filter(f => !(f.allergens || []).some(a => excl.includes(a)) && f.cat !== 'Otros');
+      const scored = avail.map(f => {
+        let sc = 0;
+        if (remP > 15) sc += (f.p / 30) * 3;
+        if (remOm3 > 400) sc += (f.om3 / 1500) * 2.5;
+        if (remFib > 8) sc += (f.fib / 10) * 2;
+        microRatios.forEach(m => { sc += ((f[m.key] || 0) / t.micros[m.key]) * 4; });
+        return { food: f, score: sc };
+      }).sort((a, b) => b.score - a.score).slice(0, 4);
+
+      showModal(`
+        <div class="w-full max-w-[480px] bg-card border-t sm:border border-cyanNeon/40 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-[10px] font-mono uppercase text-cyanNeon">Smart Gap Closer</span>
+              <h3 class="text-lg font-black text-white">⚡ ¿Qué me falta hoy?</h3>
+            </div>
+            <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-oled border border-borderSubtle text-slate-300 font-bold">✕</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-oled border border-borderSubtle rounded-xl p-2.5">
+              <div class="text-[10px] text-slate-400">Faltan Proteína / Kcal</div>
+              <div class="text-xs font-mono font-black text-white mt-0.5">${remP}g P · ${remK} kcal</div>
+            </div>
+            <div class="bg-oled border border-borderSubtle rounded-xl p-2.5">
+              <div class="text-[10px] text-slate-400">Faltan Fibra / Omega-3</div>
+              <div class="text-xs font-mono font-black text-cyanNeon mt-0.5">${remFib}g Fib · ${remOm3}mg Ω3</div>
+            </div>
+          </div>
+
+          <div class="bg-roseAlert/10 border border-roseAlert/30 rounded-xl p-3">
+            <div class="text-[10px] font-bold uppercase text-roseAlert mb-1">3 Micronutrientes más bajos hoy</div>
+            <div class="flex flex-wrap gap-2">
+              ${microRatios.map(m => `<span class="text-xs font-mono font-bold text-white bg-oled px-2 py-1 rounded-lg">${m.name}: ${m.pct}%</span>`).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Alimentos reales recomendados para cerrar brechas</div>
+            ${scored.map(s => {
+              const f = s.food;
+              const recG = f.k > 400 ? 30 : f.p > 18 ? 120 : 100;
+              return `
+                <div class="flex items-center justify-between bg-oled border border-borderSubtle rounded-2xl p-3 gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-white">${f.name} <span class="font-mono text-cyanNeon">${recG}g</span></div>
+                    <div class="text-[10px] text-slate-400 font-mono">${Math.round(f.k*recG/100)} kcal · P:${Math.round(f.p*recG/100)}g · ${f.unit}</div>
+                  </div>
+                  <button onclick="quickAddFood('${f.id}', ${recG});closeModal()" class="shrink-0 px-3 py-2 rounded-xl bg-cyanNeon text-black text-[11px] font-black active:scale-95">+ Sumar</button>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    function quickAddFood(foodId, g) {
+      const log = getDayLog(selectedDate);
+      log.entries.push({ foodId, g, source: 'free' });
+      saveState();
+      if (currentTab === 'hoy') renderHoyTab();
+      showToast(`+ ${FOOD_MAP[foodId].name} (${g}g)`);
+    }
+
+    let ffSelectedId = FOODS[0].id;
+    let ffGrams = 100;
+    function openFreeFoodModal() {
+      ffSelectedId = FOODS[0].id;
+      ffGrams = 100;
+      renderFreeFoodModal('');
+    }
+
+    function renderFreeFoodModal(query) {
+      const q = (query || '').toLowerCase();
+      const filtered = FOODS.filter(f => f.name.toLowerCase().includes(q));
+      const sel = FOOD_MAP[ffSelectedId] || filtered[0] || FOODS[0];
+      ffSelectedId = sel.id;
+
+      showModal(`
+        <div class="w-full max-w-[480px] bg-card border-t sm:border border-borderSubtle rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 max-h-[90vh] flex flex-col">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-black text-white">Registrar Alimento Libre</h3>
+            <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-oled border border-borderSubtle text-slate-300 font-bold">✕</button>
+          </div>
+          <input type="text" value="${query}" oninput="renderFreeFoodModal(this.value)" placeholder="Buscar alimento (pollo, huevo, empanada, palta...)"
+            class="w-full h-11 px-3.5 rounded-xl bg-oled border border-borderSubtle text-xs text-white focus:border-cyanNeon focus:outline-none" />
+          <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+            ${filtered.slice(0, 15).map(f => `
+              <button onclick="ffSelectedId='${f.id}';renderFreeFoodModal('${query.replace(/'/g,"\\'")}')" class="w-full text-left px-3 py-2 rounded-xl border text-xs flex justify-between ${f.id===sel.id?'bg-cyanNeon/15 border-cyanNeon text-white':'bg-oled border-borderSubtle text-slate-300'}">
+                <span class="font-bold">${f.name}</span>
+                <span class="font-mono text-[10px] text-slate-400">${f.k} kcal/100g</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="bg-oled border border-borderSubtle rounded-2xl p-3 space-y-2.5">
+            <div class="flex justify-between items-center">
+              <div>
+                <div class="text-xs font-extrabold text-white">${sel.name}</div>
+                <div class="text-[10px] text-slate-400">${sel.unit}</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="ff-g-inp" type="number" value="${ffGrams}" oninput="ffGrams=Math.max(1,Number(this.value));updateFFPreview()" class="w-20 h-10 rounded-xl bg-card border border-cyanNeon/50 text-center font-mono text-sm font-black text-white focus:outline-none" />
+                <span class="text-xs font-bold text-slate-400">g</span>
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              ${[30, 50, 100, 150, 200].map(g => `<button onclick="ffGrams=${g};document.getElementById('ff-g-inp').value=${g};updateFFPreview()" class="flex-1 py-1.5 rounded-lg bg-card border border-borderSubtle text-[10px] font-mono font-bold text-slate-300">${g}g</button>`).join('')}
+            </div>
+            <div id="ff-preview" class="text-[11px] font-mono text-cyanNeon font-bold text-center"></div>
+          </div>
+          <button onclick="quickAddFood('${sel.id}', ffGrams);closeModal()" class="w-full py-3.5 rounded-2xl bg-cyanNeon text-black text-xs font-black shadow-cyan">SUMAR A HOY</button>
+        </div>
+      `);
+      updateFFPreview();
+    }
+
+    function updateFFPreview() {
+      const f = FOOD_MAP[ffSelectedId];
+      const el = document.getElementById('ff-preview');
+      if (!f || !el) return;
+      const m = ffGrams / 100;
+      el.textContent = `${Math.round(f.k*m)} kcal · P:${Math.round(f.p*m)}g · C:${Math.round(f.c*m)}g · G:${Math.round(f.f*m)}g · Fib:${Math.round(f.fib*m)}g`;
+    }
+
+    function openRecipeModal(dayIdx, mealIdx) {
+      const meal = state.weeklyMenu[dayIdx][mealIdx];
+      if (!meal) return;
+      const tot = calcIngredientsNutrients(meal.ingredients);
+      const t = state.targets;
+      const showUnit = !state.profile.hasScale;
+
+      showModal(`
+        <div class="w-full max-w-[490px] bg-card border-t sm:border border-borderSubtle rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-mono uppercase text-cyanNeon">${meal.slotLabel} • ${meal.prepMin} min</span>
+              <h3 class="text-base font-black text-white leading-snug mt-0.5">${meal.name}</h3>
+            </div>
+            <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-oled border border-borderSubtle text-slate-300 font-bold shrink-0">✕</button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 text-center font-mono">
+            <div class="bg-oled rounded-xl p-2 border border-borderSubtle"><div class="text-[9px] text-slate-500">KCAL</div><div class="text-xs font-black text-white">${Math.round(tot.k)}</div></div>
+            <div class="bg-oled rounded-xl p-2 border border-borderSubtle"><div class="text-[9px] text-slate-500">PROT</div><div class="text-xs font-black text-cyanNeon">${Math.round(tot.p)}g</div></div>
+            <div class="bg-oled rounded-xl p-2 border border-borderSubtle"><div class="text-[9px] text-slate-500">CARB</div><div class="text-xs font-black text-emeraldOk">${Math.round(tot.c)}g</div></div>
+            <div class="bg-oled rounded-xl p-2 border border-borderSubtle"><div class="text-[9px] text-slate-500">GRASA</div><div class="text-xs font-black text-amberWarn">${Math.round(tot.f)}g</div></div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Ingredientes escalados a tu objetivo</div>
+            ${meal.ingredients.map(ing => {
+              const f = FOOD_MAP[ing.foodId];
+              return `
+                <div class="flex items-center justify-between bg-oled border border-borderSubtle/70 rounded-xl px-3 py-2 text-xs">
+                  <span class="font-semibold text-slate-200">${f ? f.name : ing.foodId}${showUnit && f ? `<span class="block text-[10px] text-slate-500">${f.unit}</span>` : ''}</span>
+                  <span class="font-mono font-bold text-cyanNeon">${ing.g} g</span>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Preparación</div>
+            <ol class="space-y-1.5 text-xs text-slate-300 list-decimal pl-4">
+              ${meal.steps.map(s => `<li>${s}</li>`).join('')}
+            </ol>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Aporte de 14 Micronutrientes (% del día)</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${MICRO_META.map(m => {
+                const pct = Math.round(((tot[m.key] || 0) / t.micros[m.key]) * 100);
+                return `<div class="bg-oled border border-borderSubtle/60 rounded-lg px-2 py-1.5 flex justify-between text-[10px]"><span class="text-slate-400 truncate">${m.name.split(' ')[0]}</span><span class="font-mono font-bold ${pct>=25?'text-emeraldOk':'text-slate-300'}">${pct}%</span></div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 11. TAB 2: MENÚ (7-DAY PLAN & APPLIANCE EXPLORER)
+    // =========================================================================
+    function renderMenuTab() {
+      const meals = state.weeklyMenu[selectedMenuDay] || [];
+      const dayAllIngs = meals.flatMap(m => m.ingredients);
+      const dayTot = calcIngredientsNutrients(dayAllIngs);
+      const t = state.targets;
+      let microCov = 0;
+      MICRO_META.forEach(m => { microCov += Math.min(1, (dayTot[m.key] || 0) / t.micros[m.key]); });
+      const microPct = Math.round((microCov / MICRO_META.length) * 100);
+
+      let html = `<div class="space-y-4 fade-in">`;
+
+      // Top Actions
+      html += `
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="regenerateWeek()" class="h-10 rounded-xl bg-cyanNeon/15 border border-cyanNeon/50 text-cyanNeon text-xs font-extrabold active:scale-95">✨ Regenerar Semana</button>
+          <button onclick="openRecipeExplorer()" class="h-10 rounded-xl bg-card border border-borderSubtle text-slate-200 text-xs font-bold active:scale-95">📚 Explorar Recetas</button>
+        </div>
+      `;
+
+      // Day Selector
+      html += `<div class="grid grid-cols-7 gap-1">`;
+      DAYS_LABELS.forEach((lbl, idx) => {
+        const active = idx === selectedMenuDay;
+        html += `<button onclick="selectedMenuDay=${idx};renderMenuTab()" class="py-2.5 rounded-xl text-xs font-extrabold border transition ${active?'bg-cyanNeon text-black border-cyanNeon shadow-cyanSm':'bg-card text-slate-400 border-borderSubtle'}">${lbl}</button>`;
+      });
+      html += `</div>`;
+
+      // Day Summary Bar
+      html += `
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-extrabold text-white">${DAYS_FULL[selectedMenuDay]}</span>
+            <span class="text-[11px] font-mono font-bold text-emeraldOk">Micros: ${microPct}%</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-[11px]">
+            <div class="bg-oled rounded-lg py-1.5"><span class="text-slate-500 block text-[9px]">KCAL</span><strong class="text-white">${Math.round(dayTot.k)}</strong></div>
+            <div class="bg-oled rounded-lg py-1.5"><span class="text-slate-500 block text-[9px]">PROT</span><strong class="text-cyanNeon">${Math.round(dayTot.p)}g</strong></div>
+            <div class="bg-oled rounded-lg py-1.5"><span class="text-slate-500 block text-[9px]">FIBRA</span><strong class="text-emeraldOk">${Math.round(dayTot.fib)}g</strong></div>
+            <div class="bg-oled rounded-lg py-1.5"><span class="text-slate-500 block text-[9px]">OMEGA-3</span><strong class="text-amberWarn">${Math.round(dayTot.om3)}</strong></div>
+          </div>
+        </div>
+      `;
+
+      // Meal Cards
+      meals.forEach((meal, idx) => {
+        const mTot = calcIngredientsNutrients(meal.ingredients);
+        html += `
+          <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-mono text-cyanNeon font-bold">${meal.time} • ${meal.slotLabel} • ${meal.prepMin} min</div>
+                <h4 class="text-sm font-extrabold text-white mt-0.5">${meal.name}</h4>
+                <p class="text-[11px] text-slate-400 mt-1 line-clamp-1">${meal.ingredients.map(i => FOOD_MAP[i.foodId]?.name).filter(Boolean).join(', ')}</p>
+              </div>
+              <span class="font-mono text-xs font-black text-white shrink-0">${Math.round(mTot.k)} kcal</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openRecipeModal(${selectedMenuDay}, ${idx})" class="h-10 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-slate-200 active:scale-95">Ver Receta</button>
+              <button onclick="rotateMeal(${selectedMenuDay}, ${idx}, false)" class="h-10 rounded-xl bg-elevated border border-cyanNeon/40 text-cyanNeon text-xs font-extrabold active:scale-95">🔄 Rotar Receta</button>
+            </div>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      document.getElementById('main-content').innerHTML = html;
+    }
+
+    function rotateMeal(dayIdx, mealIdx, fromHoy) {
+      const meal = state.weeklyMenu[dayIdx][mealIdx];
+      const slots = getMealSlotsConfig(state.profile);
+      const slot = slots[mealIdx] || { share: 0.25, type: meal.slotType };
+      let pool = RECIPES.filter(r => isRecipeCompatible(r, state.profile) && r.mealType === meal.slotType && r.id !== meal.recipeId);
+      if (pool.length === 0) pool = RECIPES.filter(r => isRecipeCompatible(r, state.profile) && r.id !== meal.recipeId);
+      if (pool.length === 0) { showToast('No hay otra receta compatible con tus filtros'); return; }
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const scaled = scaleRecipeForTarget(picked, state.targets.kcal * slot.share);
+      state.weeklyMenu[dayIdx][mealIdx] = { ...scaled, slotLabel: meal.slotLabel, slotType: meal.slotType, time: meal.time };
+      saveState();
+      if (fromHoy) renderHoyTab(); else renderMenuTab();
+      showToast(`🔄 Cambiado a: ${picked.name}`);
+    }
+
+    function regenerateWeek() {
+      state.weeklyMenu = generateWeeklyMenu(state.profile, state.targets);
+      // Shuffle slightly by rotating each day
+      for (let d = 0; d < 7; d++) {
+        state.weeklyMenu[d].forEach((m, i) => { if (Math.random() > 0.5) rotateMeal(d, i, false); });
+      }
+      saveState();
+      renderMenuTab();
+      showToast('✨ Menú semanal regenerado');
+    }
+
+    function openRecipeExplorer() {
+      const unlocked = RECIPES.filter(r => isRecipeCompatible(r, state.profile));
+      const locked = RECIPES.filter(r => !isRecipeCompatible(r, state.profile));
+
+      showModal(`
+        <div class="w-full max-w-[490px] bg-card border-t sm:border border-borderSubtle rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-black text-white">Biblioteca de Recetas</h3>
+              <p class="text-[11px] text-slate-400">${unlocked.length} compatibles con tu cocina · ${locked.length} bloqueadas</p>
+            </div>
+            <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-oled border border-borderSubtle text-slate-300 font-bold">✕</button>
+          </div>
+          <div class="space-y-2">
+            <div class="text-[10px] font-bold uppercase text-emeraldOk">Desbloqueadas (${unlocked.length})</div>
+            ${unlocked.map(r => `
+              <div class="bg-oled border border-borderSubtle rounded-xl p-2.5 flex justify-between items-center">
+                <div>
+                  <div class="text-xs font-bold text-white">${r.name}</div>
+                  <div class="text-[10px] text-slate-500 capitalize">${r.mealType} · ${r.prepMin} min</div>
+                </div>
+                <span class="text-[10px] font-mono text-cyanNeon">${r.appliances.length?r.appliances.join(', '):'Sin cocción'}</span>
+              </div>
+            `).join('')}
+          </div>
+          ${locked.length > 0 ? `
+            <div class="space-y-2">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Bloqueadas por cocina o exclusiones (${locked.length})</div>
+              ${locked.map(r => `
+                <div class="bg-oled/50 border border-borderSubtle/50 rounded-xl p-2.5 opacity-60">
+                  <div class="text-xs font-bold text-slate-300">${r.name}</div>
+                  <div class="text-[10px] text-amberWarn">Requiere: ${r.appliances.join(', ') || 'otro estilo alimentario'}</div>
+                </div>
+              `).join('')}
+            </div>` : ''}
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 12. TAB 3: COMPRAS (SMART AGGREGATED SHOPPING LIST)
+    // =========================================================================
+    function buildShoppingList() {
+      const totals = {};
+      state.weeklyMenu.forEach(day => {
+        day.forEach(meal => {
+          meal.ingredients.forEach(ing => {
+            totals[ing.foodId] = (totals[ing.foodId] || 0) + ing.g;
+          });
+        });
+      });
+
+      const byCat = {};
+      Object.entries(totals).forEach(([foodId, grams]) => {
+        const f = FOOD_MAP[foodId];
+        if (!f) return;
+        if (!byCat[f.cat]) byCat[f.cat] = [];
+        let qtyText = grams >= 1000 ? `${(grams/1000).toFixed(2)} kg` : `${grams} g`;
+        if (foodId === 'huevo') qtyText = `${Math.ceil(grams / 55)} u (${grams} g)`;
+        byCat[f.cat].push({ key: foodId, name: f.name, qtyText });
+      });
+
+      if (state.customShopping && state.customShopping.length > 0) {
+        byCat['Extras Personalizados'] = state.customShopping.map((txt, i) => ({ key: 'custom_' + i, name: txt, qtyText: 'Custom', customIdx: i }));
+      }
+      return byCat;
+    }
+
+    function renderComprasTab() {
+      const byCat = buildShoppingList();
+      const allItems = Object.values(byCat).flat();
+      const checkedCount = allItems.filter(i => state.shoppingChecks[i.key]).length;
+      const pct = allItems.length ? Math.round((checkedCount / allItems.length) * 100) : 0;
+
+      let html = `<div class="space-y-4 fade-in">`;
+
+      html += `
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-black text-white">Lista Semanal Inteligente</h2>
+              <p class="text-[11px] text-slate-400">${checkedCount}/${allItems.length} ítems en el carrito</p>
+            </div>
+            <span class="font-mono text-sm font-black text-cyanNeon">${pct}%</span>
+          </div>
+          <div class="w-full h-2 bg-oled rounded-full overflow-hidden border border-borderSubtle">
+            <div class="h-full bg-emeraldOk rounded-full transition-all" style="width:${pct}%"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyShoppingWhatsApp()" class="h-10 rounded-xl bg-cyanNeon text-black text-xs font-black active:scale-95">📋 Copiar WhatsApp</button>
+            <button onclick="clearShoppingChecks()" class="h-10 rounded-xl bg-oled border border-borderSubtle text-slate-300 text-xs font-bold active:scale-95">Limpiar checks</button>
+          </div>
+        </div>
+      `;
+
+      // Add Custom Item
+      html += `
+        <div class="flex gap-2">
+          <input id="custom-shop-inp" type="text" placeholder="Agregar ítem extra (ej: Yerba, Sal marina...)" class="flex-1 h-11 px-3.5 rounded-xl bg-card border border-borderSubtle text-xs text-white focus:border-cyanNeon focus:outline-none" />
+          <button onclick="addCustomShopItem()" class="px-4 h-11 rounded-xl bg-elevated border border-cyanNeon/50 text-cyanNeon text-xs font-extrabold">+ Sumar</button>
+        </div>
+      `;
+
+      Object.entries(byCat).forEach(([cat, items]) => {
+        html += `
+          <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 space-y-2">
+            <h3 class="text-[10px] font-mono font-bold uppercase tracking-wider text-cyanNeon">${cat}</h3>
+            <div class="space-y-1.5">
+              ${items.map(it => {
+                const done = !!state.shoppingChecks[it.key];
+                return `
+                  <div class="flex items-center justify-between gap-2 bg-oled border border-borderSubtle/70 rounded-xl px-3 py-2.5">
+                    <button onclick="toggleShopCheck('${it.key}')" class="flex-1 flex items-center gap-2.5 text-left">
+                      <span class="w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-black ${done?'bg-emeraldOk border-emeraldOk text-black':'border-slate-600 text-transparent'}">✓</span>
+                      <span class="text-xs font-bold ${done?'line-through text-slate-500':'text-slate-100'}">${it.name}</span>
+                    </button>
+                    <span class="font-mono text-[11px] font-bold text-slate-400">${it.qtyText}</span>
+                    ${it.customIdx !== undefined ? `<button onclick="removeCustomShop(${it.customIdx})" class="text-slate-500 text-xs px-1">✕</button>` : ''}
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      document.getElementById('main-content').innerHTML = html;
+    }
+
+    function toggleShopCheck(k) {
+      state.shoppingChecks[k] = !state.shoppingChecks[k];
+      saveState();
+      renderComprasTab();
+    }
+    function clearShoppingChecks() {
+      state.shoppingChecks = {};
+      saveState();
+      renderComprasTab();
+      showToast('Checks reiniciados');
+    }
+    function addCustomShopItem() {
+      const inp = document.getElementById('custom-shop-inp');
+      const v = (inp.value || '').trim();
+      if (!v) return;
+      if (!state.customShopping) state.customShopping = [];
+      state.customShopping.push(v);
+      saveState();
+      renderComprasTab();
+    }
+    function removeCustomShop(idx) {
+      state.customShopping.splice(idx, 1);
+      saveState();
+      renderComprasTab();
+    }
+    function copyShoppingWhatsApp() {
+      const byCat = buildShoppingList();
+      let text = `⚡ *LISTA DE COMPRAS NEONEAT* (${state.profile.name})\n\n`;
+      Object.entries(byCat).forEach(([cat, items]) => {
+        text += `*${cat}*\n`;
+        items.forEach(it => { text += `${state.shoppingChecks[it.key] ? '✅' : '⬜'} ${it.name} — ${it.qtyText}\n`; });
+        text += `\n`;
+      });
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('📋 Lista copiada para WhatsApp'); } catch (e) { showToast('No se pudo copiar'); }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 13. TAB 4: PROGRESO (3 CHART.JS ANALYTICS)
+    // =========================================================================
+    function destroyCharts() {
+      Object.values(chartInstances).forEach(ch => { if (ch) ch.destroy(); });
+      chartInstances = {};
+    }
+
+    function renderProgresoTab() {
+      destroyCharts();
+      const sortedW = [...(state.weightLog || [])].sort((a,b) => a.date.localeCompare(b.date));
+      const latestW = sortedW[sortedW.length - 1];
+      const firstW = sortedW[0];
+      const deltaW = latestW && firstW ? (latestW.weight - firstW.weight).toFixed(1) : '0.0';
+
+      let html = `
+        <div class="space-y-4 fade-in">
+          <!-- Chart 1: Kcal & Protein 7d -->
+          <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-2">
+            <div class="text-xs font-extrabold text-white">Calorías & Proteína (Últimos 7 días)</div>
+            <div class="h-44 relative"><canvas id="ch-macros"></canvas></div>
+          </div>
+
+          <!-- Chart 2: Weight -->
+          <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-extrabold text-white">Evolución de Peso</div>
+                <div class="text-[11px] font-mono text-cyanNeon font-bold">${latestW ? latestW.weight : state.profile.weight} kg <span class="text-slate-400">(${deltaW > 0 ? '+' : ''}${deltaW} kg)</span></div>
+              </div>
+              <div class="flex gap-1.5">
+                <input id="quick-w-inp" type="number" step="0.1" placeholder="kg" class="w-16 h-9 px-2 rounded-xl bg-oled border border-borderSubtle text-center font-mono text-xs text-white focus:border-cyanNeon focus:outline-none" />
+                <button onclick="addQuickWeight()" class="px-3 h-9 rounded-xl bg-cyanNeon text-black text-[11px] font-black">+ Peso</button>
+              </div>
+            </div>
+            <div class="h-40 relative"><canvas id="ch-weight"></canvas></div>
+          </div>
+
+          <!-- Chart 3: 14 Micronutrients Avg -->
+          <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-2">
+            <div class="text-xs font-extrabold text-white">Cobertura Semanal de 14 Micronutrientes (%)</div>
+            <div class="h-72 relative"><canvas id="ch-micros"></canvas></div>
+          </div>
+        </div>
+      `;
+      document.getElementById('main-content').innerHTML = html;
+
+      // Build 7-day data
+      const last7 = [];
+      for (let i = -6; i <= 0; i++) last7.push(getTodayISO(i));
+      const labels7 = last7.map(d => d.slice(5));
+      const kcals7 = last7.map(d => Math.round(calcDayTotals(d).k));
+      const prots7 = last7.map(d => Math.round(calcDayTotals(d).p));
+
+      chartInstances.macros = new Chart(document.getElementById('ch-macros'), {
+        type: 'bar',
+        data: {
+          labels: labels7,
+          datasets: [
+            { label: 'Kcal', data: kcals7, backgroundColor: 'rgba(0,240,255,0.35)', borderColor: '#00F0FF', borderWidth: 1.5, borderRadius: 6, yAxisID: 'y' },
+            { label: 'Prot (g)', data: prots7, type: 'line', borderColor: '#10B981', backgroundColor: '#10B981', tension: 0.35, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#94A3B8', font: { size: 10 } } } },
+          scales: {
+            x: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#131722' } },
+            y: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#131722' } },
+            y1: { position: 'right', ticks: { color: '#10B981', font: { size: 10 } }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      chartInstances.weight = new Chart(document.getElementById('ch-weight'), {
+        type: 'line',
+        data: {
+          labels: sortedW.map(w => w.date.slice(5)),
+          datasets: [{ label: 'Peso (kg)', data: sortedW.map(w => w.weight), borderColor: '#00F0FF', backgroundColor: 'rgba(0,240,255,0.12)', fill: true, tension: 0.35, pointRadius: 4 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#131722' } },
+            y: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#131722' } }
+          }
+        }
+      });
+
+      // Micros avg over logged days (or planned week if no logs yet)
+      const loggedDays = last7.filter(d => getDayLog(d).entries.length > 0);
+      const microPcts = MICRO_META.map(m => {
+        if (loggedDays.length === 0) return 0;
+        const avg = loggedDays.reduce((acc, d) => acc + (calcDayTotals(d)[m.key] || 0), 0) / loggedDays.length;
+        return Math.min(120, Math.round((avg / state.targets.micros[m.key]) * 100));
+      });
+
+      chartInstances.micros = new Chart(document.getElementById('ch-micros'), {
+        type: 'bar',
+        data: {
+          labels: MICRO_META.map(m => m.name),
+          datasets: [{
+            label: '% Cobertura',
+            data: microPcts,
+            backgroundColor: microPcts.map(v => v >= 85 ? '#10B981' : v >= 50 ? '#F59E0B' : '#F43F5E'),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { max: 120, ticks: { color: '#64748B', font: { size: 9 } }, grid: { color: '#131722' } },
+            y: { ticks: { color: '#CBD5E1', font: { size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function addQuickWeight() {
+      const inp = document.getElementById('quick-w-inp');
+      const w = parseFloat(inp.value);
+      if (isNaN(w) || w < 30 || w > 250) { showToast('Ingresá un peso válido'); return; }
+      const today = getTodayISO();
+      const idx = state.weightLog.findIndex(x => x.date === today);
+      if (idx >= 0) state.weightLog[idx].weight = w;
+      else state.weightLog.push({ date: today, weight: w });
+      state.profile.weight = w;
+      saveState();
+      renderProgresoTab();
+      showToast(`⚖️ Peso registrado: ${w} kg`);
+    }
+
+    // =========================================================================
+    // 14. TAB 5: PERFIL (TARGETS, LIVE KITCHEN MANAGER, BACKUP, RESET)
+    // =========================================================================
+    function renderPerfilTab() {
+      const t = state.targets;
+      const p = state.profile;
+      let html = `
+        <div class="space-y-4 fade-in">
+          <!-- Calculated Targets -->
+          <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyanNeon">Tu Motor Metabólico</h2>
+            <div class="grid grid-cols-3 gap-2 font-mono text-center">
+              <div class="bg-oled rounded-xl p-2.5 border border-borderSubtle"><div class="text-[9px] text-slate-500">RMR</div><div class="text-xs font-black text-white">${t.rmr}</div></div>
+              <div class="bg-oled rounded-xl p-2.5 border border-borderSubtle"><div class="text-[9px] text-slate-500">TDEE</div><div class="text-xs font-black text-white">${t.tdee}</div></div>
+              <div class="bg-oled rounded-xl p-2.5 border border-cyanNeon/40"><div class="text-[9px] text-cyanNeon">OBJETIVO</div><div class="text-xs font-black text-cyanNeon">${t.kcal}</div></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
+              <div class="bg-elevated/60 rounded-xl py-2">Prot: <strong class="text-white">${t.protein}g</strong></div>
+              <div class="bg-elevated/60 rounded-xl py-2">Carb: <strong class="text-white">${t.carbs}g</strong></div>
+              <div class="bg-elevated/60 rounded-xl py-2">Grasa: <strong class="text-white">${t.fat}g</strong></div>
+            </div>
+          </div>
+
+          <!-- Live Kitchen Equipment Manager -->
+          <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Mi Cocina (Filtro en Vivo)</h3>
+              <p class="text-[11px] text-slate-400">Activá o desactivá electrodomésticos y actualizá tu menú semanal.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${APPLIANCES.map(a => {
+                const on = p.appliances.includes(a.id);
+                return `
+                  <button onclick="toggleProfileAppliance('${a.id}')" class="p-2.5 rounded-xl border flex items-center gap-2 text-left text-xs font-bold transition ${on?'bg-cyanNeon/15 border-cyanNeon text-white':'bg-oled border-borderSubtle text-slate-500'}">
+                    <span>${a.icon}</span><span class="truncate">${a.name}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            <button onclick="rebuildMenuFromKitchen()" class="w-full py-3 rounded-xl bg-cyanNeon text-black text-xs font-black shadow-cyanSm active:scale-95">ACTUALIZAR MENÚ CON MI COCINA</button>
+          </div>
+
+          <!-- Actions & Backup -->
+          <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Sistema & Backup</h3>
+            <button onclick="startOnboarding(true)" class="w-full py-3 rounded-xl bg-elevated border border-cyanNeon/40 text-cyanNeon text-xs font-extrabold">🔄 Re-hacer Asistente de Inicio</button>
+            <button onclick="exportJSON()" class="w-full py-3 rounded-xl bg-oled border border-borderSubtle text-slate-200 text-xs font-bold">💾 Exportar Backup (.JSON)</button>
+            <label class="w-full py-3 rounded-xl bg-oled border border-borderSubtle text-slate-200 text-xs font-bold flex items-center justify-center cursor-pointer">
+              <span>📂 Importar Backup (.JSON)</span>
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+            <button onclick="confirmReset()" class="w-full py-3 rounded-xl bg-roseAlert/10 border border-roseAlert/40 text-roseAlert text-xs font-extrabold">🗑️ Resetear App (Nuevo Usuario)</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('main-content').innerHTML = html;
+    }
+
+    function toggleProfileAppliance(id) {
+      const idx = state.profile.appliances.indexOf(id);
+      if (idx >= 0) state.profile.appliances.splice(idx, 1);
+      else state.profile.appliances.push(id);
+      saveState();
+      renderPerfilTab();
+    }
+    function rebuildMenuFromKitchen() {
+      state.weeklyMenu = generateWeeklyMenu(state.profile, state.targets);
+      saveState();
+      showToast('🍳 Menú actualizado a tu cocina');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `neoneat-backup-${getTodayISO()}.json`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('💾 Backup exportado');
+    }
+
+    function importJSON(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.profile) { showToast('Backup inválido'); return; }
+          state = parsed;
+          saveState();
+          renderPerfilTab();
+          showToast('✅ Backup importado');
+        } catch (err) { showToast('Error al leer JSON'); }
+      };
+      r.readAsText(f);
+    }
+
+    function confirmReset() {
+      openConfirm('¿Resetear NeonEat?', 'Se borrarán tu perfil, registros y menú para iniciar como un usuario nuevo.', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadState();
+        startOnboarding(false);
+        showToast('App reiniciada');
+      });
+    }
+
+    // =========================================================================
+    // 15. CONFIRM MODAL, TOAST & BOOTSTRAP
+    // =========================================================================
+    function openConfirm(title, msg, onOk) {
+      document.getElementById('cm-title').textContent = title;
+      document.getElementById('cm-msg').textContent = msg;
+      document.getElementById('cm-ok').onclick = () => { closeConfirm(); onOk(); };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirm() { document.getElementById('confirm-modal').classList.add('hidden'); }
+
+    let toastT = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!state.profile || !state.targets || !state.weeklyMenu) {
+        startOnboarding(false);
+      } else {
+        document.getElementById('main-app-root').classList.remove('hidden');
+        switchTab('hoy');
+      }
+    });
+  </script>
+</body>
+</html>
